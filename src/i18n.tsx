@@ -1,0 +1,286 @@
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+import type { Category } from './types';
+
+export type Lang = 'zh' | 'en';
+
+const STORAGE_KEY = 'huaxiao_lang';
+
+const zh = {
+  'tabs.home': '首页',
+  'tabs.add': '记一笔',
+  'tabs.receipt': '收据',
+  'tabs.settings': '设置',
+
+  'app.title': '花销账单审查',
+
+  'dash.overview': '账目概览',
+  'dash.loading': '加载中…',
+  'dash.netIncome': '净收入',
+  'dash.income': '收入',
+  'dash.incomeLabel': '{period}收入',
+  'dash.expenses': '支出',
+  'dash.budgetUse': '预算使用',
+  'dash.used': '已用',
+  'dash.budget': '预算',
+  'dash.remaining': '剩余',
+  'dash.noBudget': '尚未设置预算，去「设置」里设定总额度',
+  'dash.detail': '账目明细',
+
+  'tier.ample': '充足',
+  'tier.tight': '紧张',
+  'tier.critical': '告急',
+
+  'period.thisMonth': '本月',
+  'period.thisYear': '今年',
+  'period.all': '全部时间',
+  'period.year': '{year}年',
+  'period.month': '{month}月',
+  'period.day': '{day}',
+
+  'common.all': '全部',
+
+  'kind.income': '收入',
+  'kind.expense': '支出',
+
+  'filter.year': '指定年份',
+  'filter.month': '指定月份',
+  'filter.day': '指定日期',
+
+  'list.empty': '该筛选条件下没有账目',
+  'list.receipt': '收据',
+  'list.delete': '删除',
+  'list.untitled': '未命名',
+
+  'form.add': '记一笔',
+  'form.amount': '金额（¥）',
+  'form.date': '日期',
+  'form.merchant': '商家',
+  'form.category': '分类',
+  'form.notes': '备注',
+  'form.save': '保存',
+  'form.attached': '已附加',
+  'form.optional': '可选',
+  'form.merchantPh': '例如：星巴克',
+  'form.amountErr': '请输入有效的金额',
+  'form.categoryErr': '请选择一个分类',
+
+  'receipt.title': '收据上传',
+  'receipt.desc': '上传收据照片或 PDF，自动识别支出/收入与分类。未配置 API Key 时，收据将作为附件保存并手动填写。',
+  'receipt.camera': '拍照',
+  'receipt.photo': '上传照片',
+  'receipt.pdf': '上传 PDF',
+  'receipt.analyzing': '正在分析收据…',
+  'receipt.manual': '改为手动填写',
+  'receipt.readErr': '读取文件失败',
+  'receipt.analyzeErr': '分析失败，请手动填写',
+
+  'settings.title': '设置',
+  'settings.budget': '预算设置',
+  'settings.amountPh': '总额度',
+  'settings.save': '保存',
+  'settings.aiTitle': 'AI 收据识别（可选）',
+  'settings.aiDesc': '不填 API Key 也可以正常使用：上传收据将作为附件保存并手动填写。填写后会自动识别支出/收入与分类。',
+  'settings.keyPh': 'Anthropic API Key',
+  'settings.saveKey': '保存 Key',
+  'settings.clear': '清除',
+  'settings.model': '识别模型',
+  'settings.saveModel': '保存模型',
+  'settings.moreAccurate': '（更准）',
+  'settings.faster': '（更快更省）',
+  'settings.privacy': '密钥仅保存在本机浏览器，仅在上传收据时直接发送给 Anthropic API，不会上传到其他服务器。注意：任何能访问本机的人都能看到该密钥。',
+  'settings.flashBudget': '预算已保存',
+  'settings.flashKey': 'API Key 已保存（仅存于本机）',
+  'settings.flashKeyCleared': 'API Key 已清除',
+  'settings.flashModel': '识别模型已保存',
+
+  'lang.label': '语言',
+
+  'cat.manage': '分类管理',
+  'cat.collapse': '收起',
+  'cat.add': '新增分类',
+  'cat.icon': '图标',
+  'cat.name': '中文名',
+  'cat.nameEn': '英文名（可选）',
+  'cat.save': '保存分类',
+  'cat.custom': '自定义',
+  'cat.namePh': '例如：宠物',
+  'cat.nameEnPh': '例如：Pets',
+
+  'viewer.close': '关闭',
+  'viewer.loading': '加载中…',
+
+  'err.noKey': '未配置 API Key',
+  'err.unrecognized': '无法识别这张收据，请手动输入',
+} as const;
+
+export type MessageKey = keyof typeof zh;
+
+const en: Record<MessageKey, string> = {
+  'tabs.home': 'Home',
+  'tabs.add': 'Add',
+  'tabs.receipt': 'Receipt',
+  'tabs.settings': 'Settings',
+
+  'app.title': 'Spending Review',
+
+  'dash.overview': 'Overview',
+  'dash.loading': 'Loading…',
+  'dash.netIncome': 'Net Income',
+  'dash.income': 'Income',
+  'dash.incomeLabel': 'Income ({period})',
+  'dash.expenses': 'Expenses',
+  'dash.budgetUse': 'Budget Used',
+  'dash.used': 'Used',
+  'dash.budget': 'Budget',
+  'dash.remaining': 'Remaining',
+  'dash.noBudget': 'No budget set yet — set one in Settings.',
+  'dash.detail': 'Transactions',
+
+  'tier.ample': 'Healthy',
+  'tier.tight': 'Tight',
+  'tier.critical': 'Critical',
+
+  'period.thisMonth': 'This Month',
+  'period.thisYear': 'This Year',
+  'period.all': 'All Time',
+  'period.year': '{year}',
+  'period.month': '{month}',
+  'period.day': '{day}',
+
+  'common.all': 'All',
+
+  'kind.income': 'Income',
+  'kind.expense': 'Expense',
+
+  'filter.year': 'By Year',
+  'filter.month': 'By Month',
+  'filter.day': 'By Date',
+
+  'list.empty': 'No records for this filter',
+  'list.receipt': 'Receipt',
+  'list.delete': 'Delete',
+  'list.untitled': 'Untitled',
+
+  'form.add': 'Add Entry',
+  'form.amount': 'Amount (¥)',
+  'form.date': 'Date',
+  'form.merchant': 'Merchant',
+  'form.category': 'Category',
+  'form.notes': 'Notes',
+  'form.save': 'Save',
+  'form.attached': 'Attached',
+  'form.optional': 'Optional',
+  'form.merchantPh': 'e.g. Starbucks',
+  'form.amountErr': 'Enter a valid amount',
+  'form.categoryErr': 'Choose a category',
+
+  'receipt.title': 'Upload Receipt',
+  'receipt.desc': 'Upload a receipt photo or PDF to auto-detect expense/income and category. Without an API key, the receipt is saved as an attachment for manual entry.',
+  'receipt.camera': 'Camera',
+  'receipt.photo': 'Upload Photo',
+  'receipt.pdf': 'Upload PDF',
+  'receipt.analyzing': 'Analyzing receipt…',
+  'receipt.manual': 'Enter manually',
+  'receipt.readErr': 'Failed to read file',
+  'receipt.analyzeErr': 'Analysis failed — enter manually',
+
+  'settings.title': 'Settings',
+  'settings.budget': 'Budget',
+  'settings.amountPh': 'Total budget',
+  'settings.save': 'Save',
+  'settings.aiTitle': 'AI Receipt Recognition (Optional)',
+  'settings.aiDesc': 'Everything works without an API key — uploaded receipts are saved as attachments for manual entry. With a key, expense/income and category are auto-detected.',
+  'settings.keyPh': 'Anthropic API Key',
+  'settings.saveKey': 'Save Key',
+  'settings.clear': 'Clear',
+  'settings.model': 'Model',
+  'settings.saveModel': 'Save Model',
+  'settings.moreAccurate': '(more accurate)',
+  'settings.faster': '(faster, cheaper)',
+  'settings.privacy': 'Stored only in this browser and sent directly to the Anthropic API only when uploading a receipt. Note: anyone with access to this device can see this key.',
+  'settings.flashBudget': 'Budget saved',
+  'settings.flashKey': 'API Key saved (local only)',
+  'settings.flashKeyCleared': 'API Key cleared',
+  'settings.flashModel': 'Model saved',
+
+  'lang.label': 'Language',
+
+  'cat.manage': 'Categories',
+  'cat.collapse': 'Collapse',
+  'cat.add': 'New Category',
+  'cat.icon': 'Icon',
+  'cat.name': 'Chinese Name',
+  'cat.nameEn': 'English Name (optional)',
+  'cat.save': 'Save Category',
+  'cat.custom': 'Custom',
+  'cat.namePh': 'e.g. Pets',
+  'cat.nameEnPh': 'e.g. Pets',
+
+  'viewer.close': 'Close',
+  'viewer.loading': 'Loading…',
+
+  'err.noKey': 'No API key configured',
+  'err.unrecognized': "Couldn't read this receipt — enter manually",
+};
+
+export const messages: Record<Lang, Record<MessageKey, string>> = { zh, en };
+
+export function getLang(): Lang {
+  try {
+    const v = localStorage.getItem(STORAGE_KEY);
+    return v === 'en' ? 'en' : 'zh';
+  } catch {
+    return 'zh';
+  }
+}
+
+export function writeLang(lang: Lang): void {
+  try {
+    localStorage.setItem(STORAGE_KEY, lang);
+  } catch {
+    /* ignore */
+  }
+}
+
+export function translate(lang: Lang, key: MessageKey, params?: Record<string, string>): string {
+  const s = messages[lang][key] ?? messages.zh[key] ?? key;
+  if (!params) return s;
+  return s.replace(/\{(\w+)\}/g, (_, k: string) => params[k] ?? '');
+}
+
+export function catLabel(c: Category, lang: Lang): string {
+  return lang === 'en' ? c.nameEn || c.name : c.name;
+}
+
+type T = (key: MessageKey, params?: Record<string, string>) => string;
+
+interface I18nContextValue {
+  lang: Lang;
+  setLang: (l: Lang) => void;
+  t: T;
+}
+
+const I18nContext = createContext<I18nContextValue | null>(null);
+
+export function I18nProvider({ children }: { children: ReactNode }) {
+  const [lang, setLangState] = useState<Lang>(getLang());
+
+  const setLang = useCallback((l: Lang) => {
+    setLangState(l);
+    writeLang(l);
+  }, []);
+
+  const t = useCallback<T>((key, params) => translate(lang, key, params), [lang]);
+
+  useEffect(() => {
+    document.title = translate(lang, 'app.title');
+  }, [lang]);
+
+  return <I18nContext.Provider value={{ lang, setLang, t }}>{children}</I18nContext.Provider>;
+}
+
+export function useI18n(): I18nContextValue {
+  const ctx = useContext(I18nContext);
+  if (!ctx) throw new Error('useI18n must be used within I18nProvider');
+  return ctx;
+}
