@@ -9,9 +9,11 @@ const fmt = (n: number) => '¥' + n.toFixed(2);
 export default function TransactionList({
   transactions,
   limit,
+  onEdit,
 }: {
   transactions: Transaction[];
   limit?: number;
+  onEdit?: (tx: Transaction) => void;
 }) {
   const { categories, deleteTransaction } = useApp();
   const { lang, t } = useI18n();
@@ -54,6 +56,15 @@ export default function TransactionList({
                     </button>
                   )}
                 </div>
+                {tx.rating != null && (
+                  <div className="flex items-center gap-1 text-xs">
+                    <span className="text-amber-400">★</span>
+                    <span className="text-gray-500">{tx.rating.toFixed(1)}</span>
+                  </div>
+                )}
+                {tx.location && (
+                  <div className="truncate text-xs text-gray-400">📍 {tx.location.address}</div>
+                )}
                 {tx.notes && <div className="truncate text-xs text-gray-400">{tx.notes}</div>}
               </div>
               <div className="text-right">
@@ -61,12 +72,22 @@ export default function TransactionList({
                   {sign}
                   {fmt(tx.amount)}
                 </div>
-                <button
-                  onClick={() => deleteTransaction(tx.id)}
-                  className="mt-1 text-xs text-gray-300 hover:text-red-400"
-                >
-                  {t('list.delete')}
-                </button>
+                <div className="mt-1 flex justify-end gap-2">
+                  {onEdit && (
+                    <button
+                      onClick={() => onEdit(tx)}
+                      className="text-xs text-gray-300 hover:text-emerald-500"
+                    >
+                      {t('list.edit')}
+                    </button>
+                  )}
+                  <button
+                    onClick={() => deleteTransaction(tx.id)}
+                    className="text-xs text-gray-300 hover:text-red-400"
+                  >
+                    {t('list.delete')}
+                  </button>
+                </div>
               </div>
             </li>
           );

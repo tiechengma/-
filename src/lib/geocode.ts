@@ -1,0 +1,77 @@
+// 地理编码：地点自动补全（Photon）+ 逆地理编码（Nominatim）。
+// 两者均为 OpenStreetMap 生态的开源免费服务，无需 API key，坐标用 WGS-84（美国无偏移）。
+
+export interface PlaceSuggestion {
+  lat: number;
+  lng: number;
+  address: string;
+}
+
+function clean(parts: (string | undefined)[]): string {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const raw of parts) {
+    const s = (raw ?? '').trim();
+    if (!s) continue;
+    if (seen.has(s)) continue;
+    seen.add(s);
+    out.push(s);
+  }
+  return out.join(', ');
+}
+
+/** Photon autocomplete (komoot.io, no key). */
+export async function searchPlaces(query: string): Promise<PlaceSuggestion[]> {
+  const q = query.trim();
+  if (!q) return [];
+  try {
+    const res = await fetch(
+      `https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=5&lang=en`,
+      { headers: { Accept: 'application/json' } },
+    );
+    if (!res.ok) return [];
+    const data = (await res.json()) as { features?: PhotonFeature[] };
+    return (data.features ?? []).flatMap((f) => {
+      const [lng, lat] = f.geometry?.coordinates ?? [];
+      if (typeof lat !== 'number' || typeof lng !== 'number') return [];
+      const p = f.properties ?? {};
+      const street = [p.housenumber, p.street].filter(Boolean).join(' ');
+      const city = p.city || p.town || p.village || p.county || '';
+      const address = clean([p.name, street, city, p.state, p.country]);
+      return [{ lat, lng, address }];
+    });
+  } catch {
+    return [];
+  }
+}
+
+interface PhotonFeature {
+  geometry?: { coordinates?: number[] };
+  properties?: {
+    name?: string;
+    street?: string;
+    housenumber?: string;
+    city?: string;
+    town?: string;
+    village?: string;
+    county?: string;
+    state?: string;
+    country?: string;
+  };
+}
+
+/** Nominatim reverse geocode (OpenStreetMap, no key). 浏览器会自带 User-Agent。 */
+export async function reverseGeocode(lat: number, lng: number): Promise<PlaceSuggestion | null> {
+  try {
+    const res = await fetch(
+      `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&accept-language=en`,
+      { headers: { Accept: 'application/json' } },
+    );
+    if (!res.ok) return null;
+    const data = (await res.json()) as { display_name?: string; lat?: string; lon?: string };
+    if (!data || typeof data.display_name !== 'string') return null;
+    return { lat: parseFloat(data.lat ?? ''), lng: parseFloat(data.lon ?? ''), address: data.display_name };
+  } catch {
+    return null;
+  }
+}

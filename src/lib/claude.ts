@@ -1,4 +1,4 @@
-import Anthropic from '@anthropic-ai/sdk';
+import Anthropic, { APIError, AuthenticationError } from '@anthropic-ai/sdk';
 import { translate, getLang } from '../i18n';
 import type { ReceiptResult, Category } from '../types';
 import type { Base64Input } from './files';
@@ -92,6 +92,14 @@ export async function analyzeReceipt(input: Base64Input, categories: Category[])
         schema: JSON_SCHEMA,
       },
     },
+  }).catch((e) => {
+    if (e instanceof AuthenticationError) {
+      throw new Error(translate(getLang(), 'err.invalidKey'));
+    }
+    if (e instanceof APIError) {
+      throw new Error(translate(getLang(), 'err.apiFail'));
+    }
+    throw e;
   });
 
   if (response.stop_reason === 'refusal') {

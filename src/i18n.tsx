@@ -111,6 +111,38 @@ const zh = {
 
   'err.noKey': '未配置 API Key',
   'err.unrecognized': '无法识别这张收据，请手动输入',
+  'err.invalidKey': 'API Key 无效，请在「设置」里检查并重新填写',
+  'err.apiFail': '识别请求失败，请检查网络或稍后重试',
+
+  'tabs.map': '地图',
+
+  'list.edit': '编辑',
+
+  'form.edit': '编辑账单',
+  'form.location': '位置',
+  'form.rating': '评分',
+  'form.photos': '照片',
+
+  'loc.ph': '搜索地点…',
+  'loc.geolocate': '定位当前地点',
+  'loc.clear': '清除位置',
+  'loc.noGeo': '当前浏览器不支持定位',
+  'loc.err': '定位失败，请稍后重试',
+  'loc.denied': '已拒绝定位权限',
+
+  'rating.clear': '清除',
+
+  'map.filters': '筛选',
+  'map.minRating': '最低评分',
+  'map.from': '开始日期',
+  'map.to': '结束日期',
+  'map.minAmount': '最小金额',
+  'map.maxAmount': '最大金额',
+  'map.reset': '重置',
+  'map.empty': '没有符合条件的账单',
+
+  'filter.kind': '类型',
+  'filter.category': '分类',
 } as const;
 
 export type MessageKey = keyof typeof zh;
@@ -221,6 +253,38 @@ const en: Record<MessageKey, string> = {
 
   'err.noKey': 'No API key configured',
   'err.unrecognized': "Couldn't read this receipt — enter manually",
+  'err.invalidKey': 'Invalid API key. Please check it in Settings.',
+  'err.apiFail': 'Recognition request failed. Check your connection and try again later.',
+
+  'tabs.map': 'Map',
+
+  'list.edit': 'Edit',
+
+  'form.edit': 'Edit Entry',
+  'form.location': 'Location',
+  'form.rating': 'Rating',
+  'form.photos': 'Photos',
+
+  'loc.ph': 'Search place…',
+  'loc.geolocate': 'Use current location',
+  'loc.clear': 'Clear location',
+  'loc.noGeo': 'Geolocation is not supported',
+  'loc.err': 'Could not get location',
+  'loc.denied': 'Location permission denied',
+
+  'rating.clear': 'Clear',
+
+  'map.filters': 'Filters',
+  'map.minRating': 'Min rating',
+  'map.from': 'From',
+  'map.to': 'To',
+  'map.minAmount': 'Min amount',
+  'map.maxAmount': 'Max amount',
+  'map.reset': 'Reset',
+  'map.empty': 'No matching entries',
+
+  'filter.kind': 'Type',
+  'filter.category': 'Category',
 };
 
 export const messages: Record<Lang, Record<MessageKey, string>> = { zh, en };

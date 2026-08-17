@@ -2,26 +2,37 @@ import { useState } from 'react';
 import { useApp } from '../store/AppStore';
 import { useI18n } from '../i18n';
 import CategoryPicker from './CategoryPicker';
-import type { Kind, TransactionDraft } from '../types';
+import LocationField from './LocationField';
+import PhotoPicker from './PhotoPicker';
+import StarRating from './StarRating';
+import type { Attachment, Kind, Location, Transaction, TransactionDraft } from '../types';
 
 const today = () => new Date().toISOString().slice(0, 10);
 
 interface Props {
   initial?: TransactionDraft | null;
+  transaction?: Transaction | null;
   onSaved: () => void;
 }
 
-export default function TransactionForm({ initial, onSaved }: Props) {
-  const { categories, addTransaction } = useApp();
+export default function TransactionForm({ initial, transaction, onSaved }: Props) {
+  const { categories, addTransaction, updateTransaction } = useApp();
   const { t } = useI18n();
-  const [kind, setKind] = useState<Kind>(initial?.kind ?? 'expense');
-  const [amount, setAmount] = useState(initial?.amount ? String(initial.amount) : '');
-  const [date, setDate] = useState(initial?.date ?? today());
-  const [merchant, setMerchant] = useState(initial?.merchant ?? '');
-  const [categoryId, setCategoryId] = useState(initial?.categoryId ?? '');
-  const [notes, setNotes] = useState(initial?.notes ?? '');
+  const [kind, setKind] = useState<Kind>(transaction?.kind ?? initial?.kind ?? 'expense');
+  const [amount, setAmount] = useState(
+    transaction ? String(transaction.amount) : initial?.amount ? String(initial.amount) : '',
+  );
+  const [date, setDate] = useState(transaction?.date ?? initial?.date ?? today());
+  const [merchant, setMerchant] = useState(transaction?.merchant ?? initial?.merchant ?? '');
+  const [categoryId, setCategoryId] = useState(transaction?.categoryId ?? initial?.categoryId ?? '');
+  const [notes, setNotes] = useState(transaction?.notes ?? initial?.notes ?? '');
+  const [location, setLocation] = useState<Location | undefined>(
+    transaction?.location ?? initial?.location,
+  );
+  const [rating, setRating] = useState<number | undefined>(transaction?.rating ?? initial?.rating);
+  const [photos, setPhotos] = useState<Attachment[]>(transaction?.photos ?? initial?.photos ?? []);
   const [error, setError] = useState('');
-  const attachment = initial?.attachment;
+  const attachment = transaction?.attachment ?? initial?.attachment;
 
   const submit = async () => {
     const amt = parseFloat(amount);
@@ -33,22 +44,32 @@ export default function TransactionForm({ initial, onSaved }: Props) {
       setError(t('form.categoryErr'));
       return;
     }
-    await addTransaction({
+    const base = {
       kind,
       amount: amt,
       date: date || today(),
       merchant: merchant.trim(),
       categoryId,
       notes: notes.trim(),
-      source: attachment ? 'receipt' : 'manual',
-      attachment,
-    });
+      location,
+      rating,
+      photos: photos.length ? photos : undefined,
+    };
+    if (transaction) {
+      await updateTransaction(transaction.id, base);
+    } else {
+      await addTransaction({
+        ...base,
+        source: attachment ? 'receipt' : 'manual',
+        attachment,
+      });
+    }
     onSaved();
   };
 
   return (
     <div className="space-y-4">
-      <h1 className="text-xl font-bold text-gray-800">{t('form.add')}</h1>
+      <h1 className="text-xl font-bold text-gray-800">{transaction ? t('form.edit') : t('form.add')}</h1>
 
       <div className="grid grid-cols-2 gap-2 rounded-xl bg-gray-100 p-1">
         <button
@@ -113,6 +134,15 @@ export default function TransactionForm({ initial, onSaved }: Props) {
       </div>
 
       <div className="rounded-2xl bg-white p-4 shadow-sm">
+        <LocationField value={location} onChange={setLocation} />
+      </div>
+
+      <div className="rounded-2xl bg-white p-4 shadow-sm">
+        <label className="mb-1 block text-xs text-gray-400">{t('form.rating')}</label>
+        <StarRating value={rating} onChange={setRating} />
+      </div>
+
+      <div className="rounded-2xl bg-white p-4 shadow-sm">
         <label className="mb-1 block text-xs text-gray-400">{t('form.notes')}</label>
         <input
           type="text"
@@ -121,6 +151,10 @@ export default function TransactionForm({ initial, onSaved }: Props) {
           placeholder={t('form.optional')}
           className="w-full rounded-lg border border-gray-200 p-2 text-sm"
         />
+      </div>
+
+      <div className="rounded-2xl bg-white p-4 shadow-sm">
+        <PhotoPicker photos={photos} onChange={setPhotos} />
       </div>
 
       {attachment && (

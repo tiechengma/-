@@ -6,6 +6,12 @@ export interface Attachment {
   data: string; // raw base64 (no "data:" prefix)
 }
 
+export interface Location {
+  lat: number;
+  lng: number;
+  address: string;
+}
+
 export interface Transaction {
   id: string; // crypto.randomUUID()
   kind: Kind;
@@ -17,6 +23,9 @@ export interface Transaction {
   createdAt: number; // Date.now()
   source: 'manual' | 'receipt';
   attachment?: Attachment;
+  location?: Location;
+  rating?: number; // 0.5–5.0, 0.5 steps; absent = unrated
+  photos?: Attachment[]; // up to 3 compressed images
 }
 
 export interface Category {
@@ -46,4 +55,7 @@ export interface TransactionDraft {
   categoryId?: string;
   notes?: string;
   attachment?: Attachment;
+  location?: Location;
+  rating?: number;
+  photos?: Attachment[];
 }

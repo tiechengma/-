@@ -9,6 +9,7 @@ interface AppState {
   ready: boolean;
   addTransaction: (t: Omit<Transaction, 'id' | 'createdAt'>) => Promise<void>;
   deleteTransaction: (id: string) => Promise<void>;
+  updateTransaction: (id: string, patch: Partial<Transaction>) => Promise<void>;
   addCategory: (c: Omit<Category, 'id' | 'isDefault'>) => Promise<void>;
   updateBudget: (total: number) => Promise<void>;
 }
@@ -60,6 +61,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [refresh],
   );
 
+  const updateTransaction = useCallback(
+    async (id: string, patch: Partial<Transaction>) => {
+      await db.transactions.update(id, patch);
+      await refresh();
+    },
+    [refresh],
+  );
+
   const addCategory = useCallback(
     async (c: Omit<Category, 'id' | 'isDefault'>) => {
       await db.categories.add({
@@ -82,7 +91,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   return (
     <AppContext.Provider
-      value={{ transactions, categories, budget, ready, addTransaction, deleteTransaction, addCategory, updateBudget }}
+      value={{ transactions, categories, budget, ready, addTransaction, deleteTransaction, updateTransaction, addCategory, updateBudget }}
     >
       {children}
     </AppContext.Provider>

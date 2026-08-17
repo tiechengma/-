@@ -4,6 +4,7 @@ import { useI18n } from '../i18n';
 import type { MessageKey } from '../i18n';
 import TransactionList from './TransactionList';
 import FilterBar, { type Filters } from './FilterBar';
+import type { Transaction } from '../types';
 
 const fmt = (n: number) => (n < 0 ? '-¥' + Math.abs(n).toFixed(2) : '¥' + n.toFixed(2));
 
@@ -45,7 +46,7 @@ const TIER_META: Record<Tier, { bar: string; text: string; labelKey: MessageKey 
   red: { bar: 'bg-red-500', text: 'text-red-600', labelKey: 'tier.critical' },
 };
 
-export default function Dashboard() {
+export default function Dashboard({ onEdit }: { onEdit?: (tx: Transaction) => void }) {
   const { transactions, budget, ready } = useApp();
   const { t } = useI18n();
   const [filters, setFilters] = useState<Filters>({
@@ -156,7 +157,7 @@ export default function Dashboard() {
 
       <section>
         <h2 className="mb-2 text-sm font-semibold text-gray-600">{t('dash.detail')}</h2>
-        <TransactionList transactions={filtered} />
+        <TransactionList transactions={filtered} onEdit={onEdit} />
       </section>
     </div>
   );
