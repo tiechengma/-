@@ -79,7 +79,7 @@ export default function TransactionForm({ transaction, onSaved }: Props) {
       setError(t('form.categoryErr'));
       return;
     }
-    const base = {
+    const base: Omit<Transaction, 'id' | 'createdAt'> = {
       kind,
       amount: amt,
       date: date || today(),
@@ -89,15 +89,13 @@ export default function TransactionForm({ transaction, onSaved }: Props) {
       location,
       rating,
       photos: photos.length ? photos : undefined,
+      source: attachment ? 'receipt' : 'manual',
+      attachment,
     };
     if (transaction) {
       await updateTransaction(transaction.id, base);
     } else {
-      await addTransaction({
-        ...base,
-        source: attachment ? 'receipt' : 'manual',
-        attachment,
-      });
+      await addTransaction(base);
     }
     onSaved();
   };
