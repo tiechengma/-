@@ -178,7 +178,7 @@ export default function MapView({ onEdit }: { onEdit?: (tx: Transaction) => void
       <div ref={containerRef} className="h-full w-full" />
 
       <div className="pointer-events-none absolute inset-x-0 top-0 z-[1000] flex flex-col items-stretch">
-        <div className="pointer-events-auto p-2">
+        <div className="pointer-events-auto w-fit p-2">
           <button
             type="button"
             onClick={() => setShowFilters((v) => !v)}
