@@ -30,7 +30,7 @@ function makeIcon(tx: Transaction, catMap: Map<string, Category>): L.DivIcon {
   const color = catColor(cat);
   return L.divIcon({
     className: '',
-    html: `<div style="width:32px;height:32px;border-radius:50%;background:${color};display:flex;align-items:center;justify-content:center;font-size:16px;box-shadow:0 1px 4px rgba(0,0,0,.35);border:2px solid #fff">${cat?.emoji ?? '📦'}</div>`,
+    html: `<div style="width:32px;height:32px;border-radius:50%;background:${color};display:flex;align-items:center;justify-content:center;font-size:16px;box-shadow:0 1px 4px rgba(0,0,0,.35);border:2px solid #fff">${esc(cat?.emoji ?? '📦')}</div>`,
     iconSize: [32, 32],
     iconAnchor: [16, 16],
     popupAnchor: [0, -16],
@@ -144,7 +144,7 @@ export default function MapView({ onEdit }: { onEdit?: (tx: Transaction) => void
     el.style.maxWidth = '240px';
     el.innerHTML = `
       <div style="font-weight:600;font-size:14px;color:#111827">${esc(name)}</div>
-      ${cat ? `<div style="margin-top:2px;font-size:12px;color:#6b7280">${cat.emoji} ${esc(catLabel(cat, lang))}</div>` : ''}
+      ${cat ? `<div style="margin-top:2px;font-size:12px;color:#6b7280">${esc(cat.emoji)} ${esc(catLabel(cat, lang))}</div>` : ''}
       <div style="margin-top:6px;font-size:13px">
         ${esc(tx.date)} · <b style="color:${color}">${sign}${fmt(tx.amount)}</b>
       </div>
