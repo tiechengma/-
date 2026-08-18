@@ -32,7 +32,7 @@ export default function AttachmentViewer({ attachment, onClose }: Props) {
       <div className="flex flex-1 items-center justify-center p-4" onClick={(e) => e.stopPropagation()}>
         {isPdf ? (
           pdfUrl ? (
-            <iframe src={pdfUrl} title={attachment.name} className="h-full w-full rounded-xl bg-white" />
+            <iframe src={pdfUrl} title={attachment.name} sandbox="" className="h-full w-full rounded-xl bg-white" />
           ) : (
             <span className="text-white">{t('viewer.loading')}</span>
           )

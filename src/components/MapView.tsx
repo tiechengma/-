@@ -152,7 +152,7 @@ export default function MapView({ onEdit }: { onEdit?: (tx: Transaction) => void
       ${tx.location ? `<div style="margin-top:2px;font-size:12px;color:#6b7280">📍 ${esc(tx.location.address)}</div>` : ''}
       ${tx.notes ? `<div style="margin-top:4px;font-size:12px;color:#4b5563">${esc(tx.notes)}</div>` : ''}
       ${photos.length ? `<div style="display:flex;gap:4px;margin-top:6px">${photos
-        .map((p) => `<img src="data:${p.mime};base64,${p.data}" style="width:56px;height:56px;object-fit:cover;border-radius:6px" />`)
+        .map((p) => `<img src="data:${esc(p.mime)};base64,${esc(p.data)}" style="width:56px;height:56px;object-fit:cover;border-radius:6px" />`)
         .join('')}</div>` : ''}
       ${onEdit ? `<button data-edit style="margin-top:8px;width:100%;padding:6px 0;border:none;border-radius:8px;background:#059669;color:#fff;font-size:13px">${esc(t('list.edit'))}</button>` : ''}
     `;
