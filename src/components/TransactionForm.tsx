@@ -30,9 +30,12 @@ export default function TransactionForm({ transaction, onSaved }: Props) {
   const [photos, setPhotos] = useState<Attachment[]>(transaction?.photos ?? []);
   const [attachment, setAttachment] = useState<Attachment | undefined>(transaction?.attachment);
   const [analyzing, setAnalyzing] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [error, setError] = useState('');
 
-  const receiptRef = useRef<HTMLInputElement>(null);
+  const cameraRef = useRef<HTMLInputElement>(null);
+  const photoRef = useRef<HTMLInputElement>(null);
+  const pdfRef = useRef<HTMLInputElement>(null);
 
   const handleReceiptFile = async (file: File) => {
     setError('');
@@ -66,6 +69,7 @@ export default function TransactionForm({ transaction, onSaved }: Props) {
   const onReceiptInput = (e: ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
     if (f) void handleReceiptFile(f);
+    setMenuOpen(false);
     e.target.value = '';
   };
 
@@ -104,114 +108,143 @@ export default function TransactionForm({ transaction, onSaved }: Props) {
     <div className="space-y-4">
       <h1 className="text-xl font-bold text-gray-800">{transaction ? t('form.edit') : t('form.add')}</h1>
 
-      <div className="grid grid-cols-2 gap-2 rounded-xl bg-gray-100 p-1">
-        <button
-          type="button"
-          onClick={() => setKind('expense')}
-          className={`rounded-lg py-2 text-sm font-medium ${
-            kind === 'expense' ? 'bg-white text-red-500 shadow' : 'text-gray-500'
-          }`}
-        >
-          {t('kind.expense')}
-        </button>
-        <button
-          type="button"
-          onClick={() => setKind('income')}
-          className={`rounded-lg py-2 text-sm font-medium ${
-            kind === 'income' ? 'bg-white text-emerald-600 shadow' : 'text-gray-500'
-          }`}
-        >
-          {t('kind.income')}
-        </button>
-      </div>
+      <fieldset disabled={analyzing} className="m-0 min-w-0 space-y-4 border-0 p-0">
+        <div className="grid grid-cols-2 gap-2 rounded-xl bg-gray-100 p-1">
+          <button
+            type="button"
+            onClick={() => setKind('expense')}
+            className={`rounded-lg py-2 text-sm font-medium ${
+              kind === 'expense' ? 'bg-white text-red-500 shadow' : 'text-gray-500'
+            }`}
+          >
+            {t('kind.expense')}
+          </button>
+          <button
+            type="button"
+            onClick={() => setKind('income')}
+            className={`rounded-lg py-2 text-sm font-medium ${
+              kind === 'income' ? 'bg-white text-emerald-600 shadow' : 'text-gray-500'
+            }`}
+          >
+            {t('kind.income')}
+          </button>
+        </div>
 
-      <div className="rounded-2xl bg-white p-4 shadow-sm">
-        <label className="mb-1 block text-xs text-gray-400">{t('form.amount')}</label>
-        <input
-          type="number"
-          inputMode="decimal"
-          step="0.01"
-          min="0"
-          value={amount}
-          onChange={(e) => setAmount(e.target.value)}
-          placeholder="0.00"
-          className="w-full border-b border-gray-200 py-2 text-2xl font-bold outline-none focus:border-emerald-500"
-        />
-      </div>
-
-      <div className="space-y-3 rounded-2xl bg-white p-4 shadow-sm">
-        <div>
-          <label className="mb-1 block text-xs text-gray-400">{t('form.date')}</label>
+        <div className="rounded-2xl bg-white p-4 shadow-sm">
+          <label className="mb-1 block text-xs text-gray-400">{t('form.amount')}</label>
           <input
-            type="date"
-            value={date}
-            onChange={(e) => setDate(e.target.value)}
-            className="w-full rounded-lg border border-gray-200 p-2 text-sm"
+            type="number"
+            inputMode="decimal"
+            step="0.01"
+            min="0"
+            value={amount}
+            onChange={(e) => setAmount(e.target.value)}
+            placeholder="0.00"
+            className="w-full border-b border-gray-200 py-2 text-2xl font-bold outline-none focus:border-emerald-500"
           />
         </div>
-        <div>
-          <label className="mb-1 block text-xs text-gray-400">{t('form.merchant')}</label>
+
+        <div className="space-y-3 rounded-2xl bg-white p-4 shadow-sm">
+          <div>
+            <label className="mb-1 block text-xs text-gray-400">{t('form.date')}</label>
+            <input
+              type="date"
+              value={date}
+              onChange={(e) => setDate(e.target.value)}
+              className="w-full rounded-lg border border-gray-200 p-2 text-sm"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs text-gray-400">{t('form.merchant')}</label>
+            <input
+              type="text"
+              value={merchant}
+              onChange={(e) => setMerchant(e.target.value)}
+              placeholder={t('form.merchantPh')}
+              className="w-full rounded-lg border border-gray-200 p-2 text-sm"
+            />
+          </div>
+        </div>
+
+        <div className="rounded-2xl bg-white p-4 shadow-sm">
+          <label className="mb-2 block text-xs text-gray-400">{t('form.category')}</label>
+          <CategoryPicker kind={kind} categories={categories} value={categoryId} onChange={setCategoryId} />
+        </div>
+
+        <div className="rounded-2xl bg-white p-4 shadow-sm">
+          <LocationField value={location} onChange={setLocation} />
+        </div>
+
+        <div className="rounded-2xl bg-white p-4 shadow-sm">
+          <label className="mb-1 block text-xs text-gray-400">{t('form.rating')}</label>
+          <StarRating value={rating} onChange={setRating} />
+        </div>
+
+        <div className="rounded-2xl bg-white p-4 shadow-sm">
+          <label className="mb-1 block text-xs text-gray-400">{t('form.notes')}</label>
           <input
             type="text"
-            value={merchant}
-            onChange={(e) => setMerchant(e.target.value)}
-            placeholder={t('form.merchantPh')}
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            placeholder={t('form.optional')}
             className="w-full rounded-lg border border-gray-200 p-2 text-sm"
           />
         </div>
-      </div>
 
-      <div className="rounded-2xl bg-white p-4 shadow-sm">
-        <label className="mb-2 block text-xs text-gray-400">{t('form.category')}</label>
-        <CategoryPicker kind={kind} categories={categories} value={categoryId} onChange={setCategoryId} />
-      </div>
+        <div className="rounded-2xl bg-white p-4 shadow-sm">
+          <PhotoPicker photos={photos} onChange={setPhotos} />
+        </div>
 
-      <div className="rounded-2xl bg-white p-4 shadow-sm">
-        <LocationField value={location} onChange={setLocation} />
-      </div>
+        <div className="rounded-2xl bg-white p-4 shadow-sm">
+          <button
+            type="button"
+            onClick={() => setMenuOpen((v) => !v)}
+            className="flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-gray-300 py-3 text-sm font-medium text-gray-600 active:bg-gray-50"
+          >
+            🧾 {t('receipt.title')}
+          </button>
 
-      <div className="rounded-2xl bg-white p-4 shadow-sm">
-        <label className="mb-1 block text-xs text-gray-400">{t('form.rating')}</label>
-        <StarRating value={rating} onChange={setRating} />
-      </div>
+          {menuOpen && (
+            <div className="mt-2 grid grid-cols-3 gap-2">
+              <button
+                type="button"
+                onClick={() => cameraRef.current?.click()}
+                className="flex flex-col items-center gap-1 rounded-lg border border-gray-200 py-2 text-xs text-gray-600 active:bg-gray-50"
+              >
+                <span className="text-lg">📷</span>
+                {t('receipt.camera')}
+              </button>
+              <button
+                type="button"
+                onClick={() => photoRef.current?.click()}
+                className="flex flex-col items-center gap-1 rounded-lg border border-gray-200 py-2 text-xs text-gray-600 active:bg-gray-50"
+              >
+                <span className="text-lg">⬆️</span>
+                {t('receipt.photo')}
+              </button>
+              <button
+                type="button"
+                onClick={() => pdfRef.current?.click()}
+                className="flex flex-col items-center gap-1 rounded-lg border border-gray-200 py-2 text-xs text-gray-600 active:bg-gray-50"
+              >
+                <span className="text-lg">📄</span>
+                {t('receipt.pdf')}
+              </button>
+            </div>
+          )}
 
-      <div className="rounded-2xl bg-white p-4 shadow-sm">
-        <label className="mb-1 block text-xs text-gray-400">{t('form.notes')}</label>
-        <input
-          type="text"
-          value={notes}
-          onChange={(e) => setNotes(e.target.value)}
-          placeholder={t('form.optional')}
-          className="w-full rounded-lg border border-gray-200 p-2 text-sm"
-        />
-      </div>
+          <input ref={cameraRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={onReceiptInput} />
+          <input ref={photoRef} type="file" accept="image/*" className="hidden" onChange={onReceiptInput} />
+          <input ref={pdfRef} type="file" accept="application/pdf" className="hidden" onChange={onReceiptInput} />
 
-      <div className="rounded-2xl bg-white p-4 shadow-sm">
-        <PhotoPicker photos={photos} onChange={setPhotos} />
-      </div>
-
-      <div className="rounded-2xl bg-white p-4 shadow-sm">
-        <button
-          type="button"
-          onClick={() => receiptRef.current?.click()}
-          className="flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-gray-300 py-3 text-sm font-medium text-gray-600 active:bg-gray-50"
-        >
-          🧾 {t('receipt.title')}
-        </button>
-        <input
-          ref={receiptRef}
-          type="file"
-          accept="image/*,application/pdf"
-          className="hidden"
-          onChange={onReceiptInput}
-        />
-        {analyzing && (
-          <div className="mt-2 rounded-lg bg-gray-100 p-3 text-center text-sm text-gray-500">
-            {t('receipt.analyzing')}
-          </div>
-        )}
-        <p className="mt-2 text-xs text-gray-400">{t('receipt.desc')}</p>
-      </div>
+          {analyzing && (
+            <div className="mt-2 rounded-lg bg-gray-100 p-3 text-center text-sm text-gray-500">
+              {t('receipt.analyzing')}
+            </div>
+          )}
+          <p className="mt-2 text-xs text-gray-400">{t('receipt.desc')}</p>
+        </div>
+      </fieldset>
 
       {attachment && (
         <div className="flex items-center gap-2 rounded-2xl bg-blue-50 p-3 text-sm text-blue-600">
@@ -223,7 +256,11 @@ export default function TransactionForm({ transaction, onSaved }: Props) {
 
       {error && <div className="rounded-xl bg-red-50 p-3 text-sm text-red-600">{error}</div>}
 
-      <button onClick={submit} className="w-full rounded-2xl bg-emerald-600 py-3 text-white shadow-sm active:bg-emerald-700">
+      <button
+        onClick={submit}
+        disabled={analyzing}
+        className="w-full rounded-2xl bg-emerald-600 py-3 text-white shadow-sm active:bg-emerald-700 disabled:opacity-50"
+      >
         {t('form.save')}
       </button>
     </div>

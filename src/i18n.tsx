@@ -65,6 +65,9 @@ const zh = {
 
   'receipt.title': '收据上传',
   'receipt.desc': '上传收据照片或 PDF，自动识别支出/收入与分类。未配置 API Key 时，收据将作为附件保存并手动填写。',
+  'receipt.camera': '拍照',
+  'receipt.photo': '上传照片',
+  'receipt.pdf': '上传 PDF',
   'receipt.analyzing': '正在分析收据…',
   'receipt.readErr': '读取文件失败',
   'receipt.analyzeErr': '分析失败，请手动填写',
@@ -202,6 +205,9 @@ const en: Record<MessageKey, string> = {
 
   'receipt.title': 'Upload Receipt',
   'receipt.desc': 'Upload a receipt photo or PDF to auto-detect expense/income and category. Without an API key, the receipt is saved as an attachment for manual entry.',
+  'receipt.camera': 'Camera',
+  'receipt.photo': 'Upload Photo',
+  'receipt.pdf': 'Upload PDF',
   'receipt.analyzing': 'Analyzing receipt…',
   'receipt.readErr': 'Failed to read file',
   'receipt.analyzeErr': 'Analysis failed — enter manually',
