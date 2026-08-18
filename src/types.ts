@@ -46,16 +46,3 @@ export interface ReceiptResult {
   notes: string;
 }
 
-/** Pre-fill values handed from the receipt flow to the manual form. */
-export interface TransactionDraft {
-  kind?: Kind;
-  amount?: number;
-  date?: string;
-  merchant?: string;
-  categoryId?: string;
-  notes?: string;
-  attachment?: Attachment;
-  location?: Location;
-  rating?: number;
-  photos?: Attachment[];
-}

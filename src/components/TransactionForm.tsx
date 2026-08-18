@@ -1,38 +1,73 @@
-import { useState } from 'react';
+import { useRef, useState, type ChangeEvent } from 'react';
 import { useApp } from '../store/AppStore';
 import { useI18n } from '../i18n';
+import { analyzeReceipt, hasApiKey } from '../lib/claude';
+import { readImageBase64, readPdfBase64, toAttachment, type Base64Input } from '../lib/files';
 import CategoryPicker from './CategoryPicker';
 import LocationField from './LocationField';
 import PhotoPicker from './PhotoPicker';
 import StarRating from './StarRating';
-import type { Attachment, Kind, Location, Transaction, TransactionDraft } from '../types';
+import type { Attachment, Kind, Location, Transaction } from '../types';
 
 const today = () => new Date().toISOString().slice(0, 10);
 
 interface Props {
-  initial?: TransactionDraft | null;
   transaction?: Transaction | null;
   onSaved: () => void;
 }
 
-export default function TransactionForm({ initial, transaction, onSaved }: Props) {
+export default function TransactionForm({ transaction, onSaved }: Props) {
   const { categories, addTransaction, updateTransaction } = useApp();
   const { t } = useI18n();
-  const [kind, setKind] = useState<Kind>(transaction?.kind ?? initial?.kind ?? 'expense');
-  const [amount, setAmount] = useState(
-    transaction ? String(transaction.amount) : initial?.amount ? String(initial.amount) : '',
-  );
-  const [date, setDate] = useState(transaction?.date ?? initial?.date ?? today());
-  const [merchant, setMerchant] = useState(transaction?.merchant ?? initial?.merchant ?? '');
-  const [categoryId, setCategoryId] = useState(transaction?.categoryId ?? initial?.categoryId ?? '');
-  const [notes, setNotes] = useState(transaction?.notes ?? initial?.notes ?? '');
-  const [location, setLocation] = useState<Location | undefined>(
-    transaction?.location ?? initial?.location,
-  );
-  const [rating, setRating] = useState<number | undefined>(transaction?.rating ?? initial?.rating);
-  const [photos, setPhotos] = useState<Attachment[]>(transaction?.photos ?? initial?.photos ?? []);
+  const [kind, setKind] = useState<Kind>(transaction?.kind ?? 'expense');
+  const [amount, setAmount] = useState(transaction ? String(transaction.amount) : '');
+  const [date, setDate] = useState(transaction?.date ?? today());
+  const [merchant, setMerchant] = useState(transaction?.merchant ?? '');
+  const [categoryId, setCategoryId] = useState(transaction?.categoryId ?? '');
+  const [notes, setNotes] = useState(transaction?.notes ?? '');
+  const [location, setLocation] = useState<Location | undefined>(transaction?.location);
+  const [rating, setRating] = useState<number | undefined>(transaction?.rating);
+  const [photos, setPhotos] = useState<Attachment[]>(transaction?.photos ?? []);
+  const [attachment, setAttachment] = useState<Attachment | undefined>(transaction?.attachment);
+  const [analyzing, setAnalyzing] = useState(false);
   const [error, setError] = useState('');
-  const attachment = transaction?.attachment ?? initial?.attachment;
+
+  const receiptRef = useRef<HTMLInputElement>(null);
+
+  const handleReceiptFile = async (file: File) => {
+    setError('');
+    let input: Base64Input;
+    try {
+      input = file.type === 'application/pdf' ? await readPdfBase64(file) : await readImageBase64(file);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : t('receipt.readErr'));
+      return;
+    }
+    setAttachment(toAttachment(file.name, input));
+
+    if (!hasApiKey()) return;
+
+    setAnalyzing(true);
+    try {
+      const result = await analyzeReceipt(input, categories);
+      setKind(result.kind);
+      setAmount(String(result.amount));
+      setDate(result.date);
+      setMerchant(result.merchant);
+      setCategoryId(result.categoryId);
+      setNotes(result.notes);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : t('receipt.analyzeErr'));
+    } finally {
+      setAnalyzing(false);
+    }
+  };
+
+  const onReceiptInput = (e: ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0];
+    if (f) void handleReceiptFile(f);
+    e.target.value = '';
+  };
 
   const submit = async () => {
     const amt = parseFloat(amount);
@@ -155,6 +190,29 @@ export default function TransactionForm({ initial, transaction, onSaved }: Props
 
       <div className="rounded-2xl bg-white p-4 shadow-sm">
         <PhotoPicker photos={photos} onChange={setPhotos} />
+      </div>
+
+      <div className="rounded-2xl bg-white p-4 shadow-sm">
+        <button
+          type="button"
+          onClick={() => receiptRef.current?.click()}
+          className="flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-gray-300 py-3 text-sm font-medium text-gray-600 active:bg-gray-50"
+        >
+          🧾 {t('receipt.title')}
+        </button>
+        <input
+          ref={receiptRef}
+          type="file"
+          accept="image/*,application/pdf"
+          className="hidden"
+          onChange={onReceiptInput}
+        />
+        {analyzing && (
+          <div className="mt-2 rounded-lg bg-gray-100 p-3 text-center text-sm text-gray-500">
+            {t('receipt.analyzing')}
+          </div>
+        )}
+        <p className="mt-2 text-xs text-gray-400">{t('receipt.desc')}</p>
       </div>
 
       {attachment && (
