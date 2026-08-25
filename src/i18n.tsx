@@ -48,6 +48,8 @@ const zh = {
   'list.empty': '该筛选条件下没有账目',
   'list.receipt': '收据',
   'list.delete': '删除',
+  'list.deleteConfirm': '确定要永久删除这笔账单吗？',
+  'list.deleteErr': '删除失败，请检查浏览器存储空间后重试',
   'list.untitled': '未命名',
 
   'form.add': '记一笔',
@@ -57,6 +59,8 @@ const zh = {
   'form.category': '分类',
   'form.notes': '备注',
   'form.save': '保存',
+  'form.saving': '保存中…',
+  'form.saveErr': '保存失败，可能是浏览器存储空间不足，请清理空间后重试',
   'form.attached': '已附加',
   'form.optional': '可选',
   'form.merchantPh': '例如：星巴克',
@@ -71,6 +75,8 @@ const zh = {
   'receipt.analyzing': '正在分析收据…',
   'receipt.readErr': '读取文件失败',
   'receipt.analyzeErr': '分析失败，请手动填写',
+  'file.tooLarge': '文件过大，请选择不超过 {size} MB 的文件',
+  'photo.readErr': '部分照片读取失败，请重新选择',
 
   'settings.title': '设置',
   'settings.budget': '预算设置',
@@ -188,6 +194,8 @@ const en: Record<MessageKey, string> = {
   'list.empty': 'No records for this filter',
   'list.receipt': 'Receipt',
   'list.delete': 'Delete',
+  'list.deleteConfirm': 'Permanently delete this entry?',
+  'list.deleteErr': 'Delete failed. Check browser storage and try again.',
   'list.untitled': 'Untitled',
 
   'form.add': 'Add Entry',
@@ -197,6 +205,8 @@ const en: Record<MessageKey, string> = {
   'form.category': 'Category',
   'form.notes': 'Notes',
   'form.save': 'Save',
+  'form.saving': 'Saving…',
+  'form.saveErr': 'Save failed. Browser storage may be full; free some space and try again.',
   'form.attached': 'Attached',
   'form.optional': 'Optional',
   'form.merchantPh': 'e.g. Starbucks',
@@ -211,6 +221,8 @@ const en: Record<MessageKey, string> = {
   'receipt.analyzing': 'Analyzing receipt…',
   'receipt.readErr': 'Failed to read file',
   'receipt.analyzeErr': 'Analysis failed — enter manually',
+  'file.tooLarge': 'File is too large. Choose a file no larger than {size} MB.',
+  'photo.readErr': 'Some photos could not be read. Please select them again.',
 
   'settings.title': 'Settings',
   'settings.budget': 'Budget',

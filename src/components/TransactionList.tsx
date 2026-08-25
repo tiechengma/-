@@ -18,7 +18,18 @@ export default function TransactionList({
   const { categories, deleteTransaction } = useApp();
   const { lang, t } = useI18n();
   const [viewAttachment, setViewAttachment] = useState<Attachment | null>(null);
+  const [deleteError, setDeleteError] = useState('');
   const list = limit ? transactions.slice(0, limit) : transactions;
+
+  const handleDelete = async (id: string) => {
+    if (!window.confirm(t('list.deleteConfirm'))) return;
+    setDeleteError('');
+    try {
+      await deleteTransaction(id);
+    } catch {
+      setDeleteError(t('list.deleteErr'));
+    }
+  };
 
   if (list.length === 0) {
     return (
@@ -82,7 +93,7 @@ export default function TransactionList({
                     </button>
                   )}
                   <button
-                    onClick={() => deleteTransaction(tx.id)}
+                    onClick={() => void handleDelete(tx.id)}
                     className="text-xs text-gray-300 hover:text-red-400"
                   >
                     {t('list.delete')}
@@ -93,6 +104,8 @@ export default function TransactionList({
           );
         })}
       </ul>
+
+      {deleteError && <div className="mt-2 rounded-xl bg-red-50 p-3 text-sm text-red-600">{deleteError}</div>}
 
       {viewAttachment && (
         <AttachmentViewer attachment={viewAttachment} onClose={() => setViewAttachment(null)} />
