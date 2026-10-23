@@ -8,12 +8,10 @@ import LocationField from './LocationField';
 import PhotoPicker from './PhotoPicker';
 import StarRating from './StarRating';
 import type { Attachment, Kind, Location, Transaction } from '../types';
+import { localDateKey, validDateKey } from '../lib/timeFilters';
+import { categoryMatches } from '../lib/receiptValidation';
 
-const today = () => {
-  const now = new Date();
-  const local = new Date(now.getTime() - now.getTimezoneOffset() * 60_000);
-  return local.toISOString().slice(0, 10);
-};
+const today = localDateKey;
 
 const MAX_IMAGE_BYTES = 15 * 1024 * 1024;
 const MAX_PDF_BYTES = 20 * 1024 * 1024;
@@ -80,6 +78,7 @@ export default function TransactionForm({ transaction, onSaved }: Props) {
       setMerchant(result.merchant);
       setCategoryId(result.categoryId);
       setNotes(result.notes);
+      if (!result.date || !result.categoryId) setError(t('receipt.reviewFields'));
     } catch (e) {
       setError(e instanceof Error ? e.message : t('receipt.analyzeErr'));
     } finally {
@@ -101,14 +100,18 @@ export default function TransactionForm({ transaction, onSaved }: Props) {
       setError(t('form.amountErr'));
       return;
     }
-    if (!categoryId) {
+    if (!validDateKey(date)) {
+      setError(t('form.dateErr'));
+      return;
+    }
+    if (!categoryMatches(categories, categoryId, kind)) {
       setError(t('form.categoryErr'));
       return;
     }
     const base: Omit<Transaction, 'id' | 'createdAt'> = {
       kind,
       amount: amt,
-      date: date || today(),
+      date,
       merchant: merchant.trim(),
       categoryId,
       notes: notes.trim(),
@@ -237,6 +240,7 @@ export default function TransactionForm({ transaction, onSaved }: Props) {
         </div>
 
         <div className="rounded-2xl bg-white p-4 shadow-sm">
+          <p className="mb-2 text-xs text-gray-500">{t('receipt.privacy')}</p>
           <button
             type="button"
             onClick={() => setMenuOpen((v) => !v)}

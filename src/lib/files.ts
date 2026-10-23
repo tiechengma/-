@@ -27,12 +27,11 @@ function loadImage(src: string): Promise<HTMLImageElement> {
   });
 }
 
-/** Read an image, downscaling its longest edge to <= maxDim before base64 to control API cost. */
+/** Always re-encode pixels: never retain original EXIF/GPS metadata, even for small images. */
 export async function readImageBase64(file: File, maxDim = 1568): Promise<Base64Input> {
   const original = await fileToBase64(file);
   const img = await loadImage(`data:${original.mime};base64,${original.base64}`);
   const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
-  if (scale >= 1) return original;
 
   const w = Math.max(1, Math.round(img.width * scale));
   const h = Math.max(1, Math.round(img.height * scale));
@@ -40,9 +39,15 @@ export async function readImageBase64(file: File, maxDim = 1568): Promise<Base64
   canvas.width = w;
   canvas.height = h;
   const ctx = canvas.getContext('2d');
-  if (!ctx) return original;
+  if (!ctx) throw new Error('无法安全处理图片，请重新选择图片');
+  // JPEG has no alpha channel. Use white for transparent receipt backgrounds.
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, w, h);
   ctx.drawImage(img, 0, 0, w, h);
   const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+  if (!dataUrl.startsWith('data:image/jpeg;base64,') || !dataUrl.split(',')[1]) {
+    throw new Error('无法安全处理图片，请重新选择图片');
+  }
   return { base64: dataUrl.split(',')[1] ?? '', mime: 'image/jpeg' };
 }
 

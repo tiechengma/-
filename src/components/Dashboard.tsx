@@ -5,38 +5,9 @@ import type { MessageKey } from '../i18n';
 import TransactionList from './TransactionList';
 import FilterBar, { type Filters } from './FilterBar';
 import type { Transaction } from '../types';
+import { localDateKey, matchesTime, monthlyExpenses } from '../lib/timeFilters';
 
 const fmt = (n: number) => (n < 0 ? '-¥' + Math.abs(n).toFixed(2) : '¥' + n.toFixed(2));
-
-function currentMonthKey(): string {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-}
-
-function currentYearStr(): string {
-  return String(new Date().getFullYear());
-}
-
-function todayStr(): string {
-  return new Date().toISOString().slice(0, 10);
-}
-
-function matchesTime(date: string, f: Filters): boolean {
-  switch (f.timeMode) {
-    case 'thisMonth':
-      return date.startsWith(currentMonthKey());
-    case 'thisYear':
-      return date.startsWith(currentYearStr());
-    case 'year':
-      return f.year !== '' && date.startsWith(f.year);
-    case 'month':
-      return f.month !== '' && date.startsWith(f.month);
-    case 'day':
-      return f.day !== '' && date === f.day;
-    default:
-      return true;
-  }
-}
 
 type Tier = 'green' | 'yellow' | 'red';
 
@@ -52,9 +23,9 @@ export default function Dashboard({ onEdit }: { onEdit?: (tx: Transaction) => vo
   const [filters, setFilters] = useState<Filters>({
     kind: 'all',
     timeMode: 'thisMonth',
-    year: currentYearStr(),
-    month: currentMonthKey(),
-    day: todayStr(),
+    day: localDateKey(),
+    start: localDateKey(),
+    end: localDateKey(),
   });
 
   const filtered = transactions.filter(
@@ -65,8 +36,9 @@ export default function Dashboard({ onEdit }: { onEdit?: (tx: Transaction) => vo
   const net = income - spent;
   const hasData = filtered.length > 0;
 
-  const remaining = Math.max(0, budget - spent);
-  const pct = budget > 0 ? Math.min(100, (spent / budget) * 100) : 0;
+  const budgetSpent = monthlyExpenses(transactions);
+  const remaining = Math.max(0, budget - budgetSpent);
+  const pct = budget > 0 ? Math.min(100, (budgetSpent / budget) * 100) : 0;
   const remainingPct = budget > 0 ? (remaining / budget) * 100 : 0;
 
   const tier: Tier = remainingPct <= 20 ? 'red' : remainingPct < 50 ? 'yellow' : 'green';
@@ -83,10 +55,10 @@ export default function Dashboard({ onEdit }: { onEdit?: (tx: Transaction) => vo
         return t('period.thisMonth');
       case 'thisYear':
         return t('period.thisYear');
-      case 'year':
-        return filters.year ? t('period.year', { year: filters.year }) : '';
-      case 'month':
-        return filters.month ? t('period.month', { month: filters.month }) : '';
+      case 'thisWeek':
+        return t('period.thisWeek');
+      case 'range':
+        return `${filters.start} – ${filters.end}`;
       case 'day':
         return filters.day ? t('period.day', { day: filters.day }) : '';
       default:
@@ -148,6 +120,7 @@ export default function Dashboard({ onEdit }: { onEdit?: (tx: Transaction) => vo
                 {t('dash.remaining')} {fmt(remaining)}
               </span>
             </div>
+            <p className="mt-2 text-xs text-gray-500">{t('dash.budgetScope')}</p>
           </section>
         ) : (
           <div className="rounded-2xl bg-white p-4 text-center text-sm text-gray-400 shadow-sm">

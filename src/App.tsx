@@ -40,20 +40,20 @@ export default function App() {
   };
 
   return (
-    <div className="mx-auto flex h-full max-w-md flex-col bg-gray-50">
+    <div className="app-shell mx-auto flex max-w-md flex-col bg-gray-50">
       {tab === 'map' ? (
         <div className="min-h-0 flex-1">
           <MapView onEdit={openEdit} />
         </div>
       ) : (
-        <main className="flex-1 overflow-y-auto px-4 py-5 pb-24">
+        <main className="min-h-0 flex-1 overflow-y-auto px-4 py-5">
           {tab === 'home' && <Dashboard onEdit={openEdit} />}
           {tab === 'add' && <TransactionForm key={formNonce} transaction={editing} onSaved={handleSaved} />}
           {tab === 'settings' && <Settings />}
         </main>
       )}
 
-      <nav className="fixed inset-x-0 bottom-0 z-[900] mx-auto max-w-md border-t border-gray-200 bg-white">
+      <nav className="app-nav relative z-[1100] shrink-0 border-t border-gray-200 bg-white">
         <div className="flex">
           {TABS.map((tabItem) => (
             <button

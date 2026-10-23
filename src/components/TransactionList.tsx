@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useApp } from '../store/AppStore';
 import { useI18n, catLabel } from '../i18n';
 import AttachmentViewer from './AttachmentViewer';
+import { attachmentDataUrl } from '../lib/files';
 import type { Attachment, Transaction } from '../types';
 
 const fmt = (n: number) => '¥' + n.toFixed(2);
@@ -19,6 +20,13 @@ export default function TransactionList({
   const { lang, t } = useI18n();
   const [viewAttachment, setViewAttachment] = useState<Attachment | null>(null);
   const [deleteError, setDeleteError] = useState('');
+  const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set());
+  const togglePhotos = (id: string) => setExpandedIds((previous) => {
+    const next = new Set(previous);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    return next;
+  });
   const list = limit ? transactions.slice(0, limit) : transactions;
 
   const handleDelete = async (id: string) => {
@@ -47,10 +55,17 @@ export default function TransactionList({
         {list.map((tx) => {
           const cat = catMap.get(tx.categoryId);
           const attachment = tx.attachment;
+          const photos = tx.photos ?? [];
+          const expanded = expandedIds.has(tx.id);
+          const photosId = `photos-${tx.id}`;
           const sign = tx.kind === 'expense' ? '-' : '+';
           const color = tx.kind === 'expense' ? 'text-red-500' : 'text-emerald-600';
           return (
-            <li key={tx.id} className="flex items-center gap-3 rounded-2xl bg-white p-3 shadow-sm">
+            <li key={tx.id} className="cursor-pointer rounded-2xl bg-white p-3 shadow-sm" onClick={(event) => {
+                if (event.target instanceof Element && event.target.closest('button')) return;
+                togglePhotos(tx.id);
+              }}>
+              <div className="flex items-center gap-3">
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gray-100 text-lg">
                 {cat?.emoji ?? '📦'}
               </span>
@@ -77,6 +92,10 @@ export default function TransactionList({
                   <div className="truncate text-xs text-gray-400">📍 {tx.location.address}</div>
                 )}
                 {tx.notes && <div className="truncate text-xs text-gray-400">{tx.notes}</div>}
+                <button type="button" aria-expanded={expanded} aria-controls={photosId}
+                  onClick={() => togglePhotos(tx.id)} className="mt-1 min-h-11 text-xs text-gray-500">
+                  {t('list.photoCount', { count: String(photos.length) })} <span aria-hidden="true">{expanded ? '▴' : '▾'}</span>
+                </button>
               </div>
               <div className="text-right">
                 <div className={`text-sm font-semibold ${color}`}>
@@ -98,6 +117,24 @@ export default function TransactionList({
                   >
                     {t('list.delete')}
                   </button>
+                </div>
+              </div>
+              </div>
+              <div id={photosId} hidden={!expanded}>
+                <div className="mt-3 border-t border-gray-100 pt-3">
+                  {photos.length ? (
+                    <div className="grid grid-cols-3 gap-2">
+                      {photos.map((photo, index) => (
+                        <button key={`${index}-${photo.name}`} type="button"
+                          aria-label={t('list.previewPhoto', { name: photo.name })}
+                          onClick={() => setViewAttachment(photo)}
+                          className="aspect-square overflow-hidden rounded-lg border border-gray-200 focus-visible:ring-2 focus-visible:ring-emerald-500">
+                          <img src={expanded ? attachmentDataUrl(photo) : undefined} alt={photo.name}
+                            loading="lazy" className="h-full w-full object-cover" />
+                        </button>
+                      ))}
+                    </div>
+                  ) : <p className="text-sm text-gray-400">{t('list.noPhotos')}</p>}
                 </div>
               </div>
             </li>

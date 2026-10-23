@@ -1,16 +1,8 @@
+import { useState } from 'react';
 import { useI18n } from '../i18n';
 import type { MessageKey } from '../i18n';
-
-export type KindFilter = 'all' | 'income' | 'expense';
-export type TimeMode = 'thisMonth' | 'thisYear' | 'all' | 'year' | 'month' | 'day';
-
-export interface Filters {
-  kind: KindFilter;
-  timeMode: TimeMode;
-  year: string; // '2026'
-  month: string; // '2026-08'
-  day: string; // '2026-08-13'
-}
+import { validDateKey, validRange, type Filters, type KindFilter, type TimeMode } from '../lib/timeFilters';
+export type { Filters } from '../lib/timeFilters';
 
 interface Props {
   filters: Filters;
@@ -26,14 +18,17 @@ const KIND_OPTIONS: { value: KindFilter; labelKey: MessageKey }[] = [
 const TIME_OPTIONS: { value: TimeMode; labelKey: MessageKey }[] = [
   { value: 'thisMonth', labelKey: 'period.thisMonth' },
   { value: 'thisYear', labelKey: 'period.thisYear' },
-  { value: 'all', labelKey: 'period.all' },
-  { value: 'year', labelKey: 'filter.year' },
-  { value: 'month', labelKey: 'filter.month' },
+  { value: 'thisWeek', labelKey: 'period.thisWeek' },
   { value: 'day', labelKey: 'filter.day' },
+  { value: 'range', labelKey: 'filter.range' },
 ];
 
 export default function FilterBar({ filters, onChange }: Props) {
   const { t } = useI18n();
+  const [mode, setMode] = useState(filters.timeMode);
+  const [start, setStart] = useState(filters.start);
+  const [end, setEnd] = useState(filters.end);
+  const [error, setError] = useState(false);
   const set = (patch: Partial<Filters>) => onChange({ ...filters, ...patch });
 
   return (
@@ -61,10 +56,16 @@ export default function FilterBar({ filters, onChange }: Props) {
       </div>
 
       {/* 时间 */}
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <select
-          value={filters.timeMode}
-          onChange={(e) => set({ timeMode: e.target.value as TimeMode })}
+          aria-label={t('filter.time')}
+          value={mode}
+          onChange={(e) => {
+            const next = e.target.value as TimeMode;
+            setMode(next);
+            setError(false);
+            if (next !== 'range') set({ timeMode: next });
+          }}
           className="flex-1 rounded-lg border border-gray-200 p-2 text-sm"
         >
           {TIME_OPTIONS.map((o) => (
@@ -74,33 +75,35 @@ export default function FilterBar({ filters, onChange }: Props) {
           ))}
         </select>
 
-        {filters.timeMode === 'year' && (
-          <input
-            type="number"
-            min={2000}
-            max={2100}
-            value={filters.year}
-            onChange={(e) => set({ year: e.target.value })}
-            className="w-24 rounded-lg border border-gray-200 p-2 text-sm"
-          />
-        )}
-        {filters.timeMode === 'month' && (
-          <input
-            type="month"
-            value={filters.month}
-            onChange={(e) => set({ month: e.target.value })}
-            className="w-36 rounded-lg border border-gray-200 p-2 text-sm"
-          />
-        )}
-        {filters.timeMode === 'day' && (
+        {mode === 'day' && (
           <input
             type="date"
+            aria-label={t('filter.day')}
             value={filters.day}
-            onChange={(e) => set({ day: e.target.value })}
+            onChange={(e) => { if (validDateKey(e.target.value)) set({ day: e.target.value }); }}
             className="w-36 rounded-lg border border-gray-200 p-2 text-sm"
           />
         )}
       </div>
+      {mode === 'range' && (
+        <div className="space-y-2">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <label className="min-w-0 text-sm">{t('map.from')}
+              <input type="date" value={start} onChange={(e) => { setStart(e.target.value); setError(false); }} className="block w-full min-w-0 rounded-lg border border-gray-200 p-2" />
+            </label>
+            <label className="min-w-0 text-sm">{t('map.to')}
+              <input type="date" value={end} onChange={(e) => { setEnd(e.target.value); setError(false); }} className="block w-full min-w-0 rounded-lg border border-gray-200 p-2" />
+            </label>
+          </div>
+          <p className="text-xs text-gray-500">{t('filter.rangeHint')}</p>
+          {error && <p role="alert" className="text-sm text-red-600">{t('filter.rangeError')}</p>}
+          <button type="button" className="min-h-11 rounded-lg bg-emerald-600 px-4 text-sm text-white" onClick={() => {
+            if (!validRange(start, end)) { setError(true); return; }
+            setError(false);
+            set({ timeMode: 'range', start, end });
+          }}>{t('filter.apply')}</button>
+        </div>
+      )}
     </div>
   );
 }

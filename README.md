@@ -13,17 +13,22 @@
 
 ## 隐私
 
-- 所有账目数据保存在**本地浏览器**（IndexedDB），不上传任何服务器。
+- 账目数据库保存在**本地浏览器**（IndexedDB），不自动同步到云端或其他设备；本地数据目前不加密。
 - API Key 仅保存在**本机浏览器**（localStorage），代码中不包含任何密钥；仅在上传收据识别时直接发送给 Anthropic API。
+- 配置 API Key 后，在“记一笔”选择收据会将收据内容和分类列表发送给 **Anthropic**。请先遮挡不需要的个人信息；未配置 Key 时不会发送识别请求。
+- 新上传图片统一重新编码为静态 JPEG，去除原文件 EXIF/GPS 等元数据，透明区域变为白色。已有附件不重写；PDF 按原文件保存及发送，可能含元数据，图片中肉眼可见的敏感文字也不会自动遮挡。
+- 地址搜索词发送给 **Photon**，定位坐标发送给 **Nominatim**。地图瓦片由 **OpenStreetMap** 提供，提供方会收到 IP 和查看区域的瓦片请求，不会收到完整账本。
+- 同一浏览器的同源脚本或获得设备访问权限的人可能读取本地数据和 Key。清除浏览器站点数据可能丢失账单，更新代码不等同于数据备份。
 
 ## 技术栈
 
-React 18 · Vite 5 · TypeScript · Tailwind CSS · Dexie (IndexedDB) · vite-plugin-pwa · @anthropic-ai/sdk
+React 18 · Vite 7 · TypeScript · Tailwind CSS · Dexie (IndexedDB) · vite-plugin-pwa · @anthropic-ai/sdk
 
 ## 运行
 
 ```bash
 npm install
+npm test           # 日期、收据校验及图片处理回归测试，使用 Node 24+
 npm run dev        # 开发模式
 npm run build      # 生产构建
 npm run preview    # 预览生产构建
@@ -31,6 +36,6 @@ npm run preview    # 预览生产构建
 
 ## 使用说明
 
-1. 「记一笔」手动添加收支；「收据」上传收据自动识别。
+1. 「记一笔」手动添加收支，页面内的「收据上传」用于收据识别。
 2. 在「设置」里设定每月预算总额度，并可选填入 Anthropic API Key 以启用收据识别。
 3. 在「设置」里切换中文 / English。

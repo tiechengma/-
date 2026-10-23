@@ -59,6 +59,7 @@ export default function PhotoPicker({ photos, onChange, onProcessingChange }: Pr
       <label className="mb-1 block text-xs text-gray-400">
         {t('form.photos')} ({photos.length}/{MAX})
       </label>
+      <p className="mb-2 text-xs text-gray-500">{t('photo.privacy')}</p>
       <input
         ref={inputRef}
         type="file"

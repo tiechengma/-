@@ -103,7 +103,10 @@ export default function MapView({ onEdit }: { onEdit?: (tx: Transaction) => void
     map.addLayer(cluster);
     map.setView([39.8283, -98.5795], 4); // 美国中心
     mapRef.current = map;
+    const resizeObserver = new ResizeObserver(() => map.invalidateSize({ pan: false }));
+    resizeObserver.observe(containerRef.current);
     return () => {
+      resizeObserver.disconnect();
       map.remove();
       mapRef.current = null;
       clusterRef.current = null;
@@ -190,6 +193,7 @@ export default function MapView({ onEdit }: { onEdit?: (tx: Transaction) => void
 
         {showFilters && (
           <div className="pointer-events-auto mx-2 max-h-[62vh] overflow-y-auto rounded-2xl bg-white p-4 shadow-lg">
+            <p className="mb-3 text-xs text-gray-500">{t('map.privacy')}</p>
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="mb-1 block text-xs text-gray-400">{t('filter.kind')}</label>

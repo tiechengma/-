@@ -2,6 +2,7 @@ import Anthropic, { APIError, AuthenticationError } from '@anthropic-ai/sdk';
 import { translate, getLang } from '../i18n';
 import type { ReceiptResult, Category } from '../types';
 import type { Base64Input } from './files';
+import { normalizeReceipt } from './receiptValidation';
 
 const KEY_STORAGE = 'huaxiao_api_key';
 const MODEL_STORAGE = 'huaxiao_model';
@@ -119,20 +120,9 @@ export async function analyzeReceipt(input: Base64Input, categories: Category[])
     throw new Error(translate(getLang(), 'err.unrecognized'));
   }
 
-  const obj = parsed as Partial<ReceiptResult>;
-  if (!obj || typeof obj.amount !== 'number' || (obj.kind !== 'expense' && obj.kind !== 'income')) {
+  try {
+    return normalizeReceipt(parsed, categories);
+  } catch {
     throw new Error(translate(getLang(), 'err.unrecognized'));
   }
-
-  const kind = obj.kind;
-  const categoryExists = categories.some((c) => c.id === obj.categoryId);
-
-  return {
-    kind,
-    amount: obj.amount,
-    date: obj.date && /^\d{4}-\d{2}-\d{2}$/.test(obj.date) ? obj.date : new Date().toISOString().slice(0, 10),
-    merchant: obj.merchant ?? '',
-    categoryId: categoryExists ? (obj.categoryId as string) : kind === 'income' ? 'other_income' : 'other',
-    notes: obj.notes ?? '',
-  };
 }

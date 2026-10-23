@@ -85,6 +85,7 @@ export default function LocationField({ value, onChange }: Props) {
   return (
     <div className="relative">
       <label className="mb-1 block text-xs text-gray-400">{t('form.location')}</label>
+      <p className="mb-2 text-xs text-gray-500">{t('loc.privacy')}</p>
       <div className="flex gap-2">
         <input
           type="text"
