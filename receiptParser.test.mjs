@@ -3,6 +3,13 @@ import assert from 'node:assert/strict';
 import { parseReceiptText, parsePageSelection, selectReceiptTotal } from './src/lib/receiptParser.ts';
 import { receiptPaperBounds } from './src/lib/receiptImage.ts';
 
+test('prefer printed business above its address and join wrapped suite and ZIP across checkout columns', () => {
+  const scan = parseReceiptText('LOGO\nSip. Sit. Stay.\n3944 Peck Rd\nRECEIPT\nComika Boba House\n3944 Peck Rd Ste November 25, 2026\n6 5:08 PM\nEl Monte, CA Wynn\n91732-2200\nTotal $7.22');
+  assert.equal(scan.merchants[0], 'Comika Boba House');
+  assert.equal(scan.addresses[0], '3944 Peck Rd Ste 6, El Monte, CA 91732-2200');
+  assert.equal(selectReceiptTotal(scan), 7.22);
+});
+
 test('wrinkled retail receipt: total closing-parenthesis and truncated street suffix', () => {
   const r = parseReceiptText("MARSHALL'S OF WEST COVINA\n2735 EASTLAND CENTER DRIV\nWEST COVINA, CA 9VI9)\nSubtotal $67.95\nCA 9.500% Sales Tax $6.46\nTota) $74.41");
   assert.equal(selectReceiptTotal(r), 74.41);

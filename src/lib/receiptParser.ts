@@ -43,7 +43,7 @@ export function parseReceiptText(text: string): ReceiptCandidates {
   const amounts: ReceiptCandidates['amounts'] = [];
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
-    const excluded = /\b(sub\s*total|tax|gst|tip|gratuity|change|cash|tendered|savings?|discount|coupon|items?|count|balance forward)\b/i.test(line);
+    const excluded = /\b(sub\s*total|tax|gst|tip|gratuity|change|cash|tendered|savings?|discount|coupon|items?|count|balance forward|eligible|eligibility)\b/i.test(line);
     const total = !excluded && /\b(grand\s+total|amount\s+(due|paid)|total|balance\s+due)\b/i.test(line);
     const found = [...line.matchAll(/(?<![\d.,-])(?:\$|USD\s*)?\s*(\d{1,3}(?:,\d{3})*\.\d{2}|\d+\.\d{2})(?!\d)/g)];
     // A total label can be on the preceding line, but not on a product row.
@@ -64,7 +64,14 @@ export function parseReceiptText(text: string): ReceiptCandidates {
   const cityPattern = /\b([A-Za-z]+(?:[ '-]+[A-Za-z]+)*)[.,]?\s+(AL|AK|AZ|AR|CA|CO|CT|DE|DC|FL|GA|HI|ID|IL|IN|IA|KS|KY|LA|ME|MD|MA|MI|MN|MS|MO|MT|NE|NV|NH|NJ|NM|NY|NC|ND|OH|OK|OR|PA|RI|SC|SD|TN|TX|UT|VT|VA|WA|WV|WI|WY)\b(?:\s+(\d{5}(?:-\d{4})?)\b)?/;
   const street = /\b\d{1,6}\s+[A-Za-z][A-Za-z0-9.'’ -]*?\s+(street|st|avenue|ave|road|rd|boulevard|blvd|drive|dr|lane|ln|way|highway|hwy|parkway|pkwy|court|ct|place|pl|terrace|ter|circle|cir)\b/i;
   for (let i = 0; i < lines.length; i++) {
-    const city = lines[i + 1];
+    const streetMatch = lines[i].match(street);
+    const tail = streetMatch ? lines[i].slice(streetMatch.index! + streetMatch[0].length) : '';
+    const unitLabel = tail.match(/^\s*,?\s*(Ste|Suite|Unit|Apt)\b\.?\s*/i);
+    const inlineUnit = unitLabel && tail.slice(unitLabel[0].length).match(/^#?([A-Z]?\d+[A-Z]?)\b(?![:/])/i);
+    const wrappedUnit = unitLabel && !inlineUnit && lines[i + 1]?.match(/^#?([A-Z]?\d+[A-Z]?)(?:\s+\d{1,2}:\d{2}\s*(?:AM|PM)?)?$/i);
+    const unit = inlineUnit || wrappedUnit;
+    const cityIndex = i + (wrappedUnit ? 2 : 1);
+    const city = lines[cityIndex];
     const cityMatch = city?.match(cityPattern);
     // Some genuine street names have no suffix (e.g. The Embarcadero).
     // Require a following city/state/ZIP line to distinguish them from items.
@@ -77,7 +84,8 @@ export function parseReceiptText(text: string): ReceiptCandidates {
     const cityText = cityMatch ? cityMatch[0].replace(/^(?:Oo|O|o)\s+(?=[A-Z])/,'')
       .replace(/\.\s+(?=[A-Z]{2}\s+\d{5})/, ', ')
       .replace(/\s+\d{5}(?:-\d{4})?$/, match => cityMatch[2] === 'CA' && !/^9[0-6]/.test(cityMatch[3] ?? '') ? '' : match) : undefined;
-    addresses.push(address.trim().replace(/\bDRIV$/i, 'DRIVE') + (cityText ? ', ' + cityText : ''));
+    const zip = cityMatch && !cityMatch[3] && lines[cityIndex + 1]?.match(/^(\d{5}(?:-\d{4})?)$/)?.[1];
+    addresses.push(address.trim().replace(/\bDRIV$/i, 'DRIVE') + (unit && unitLabel ? ' ' + unitLabel[1] + ' ' + unit[1] : '') + (cityText ? ', ' + cityText : '') + (zip ? ' ' + zip : ''));
     addressLines.add(i);
     if (cityMatch) addressLines.add(i + 1);
   }
@@ -99,12 +107,16 @@ export function parseReceiptText(text: string): ReceiptCandidates {
     const nearAddress = lines.slice(index + 1, index + 4).some(next => street.test(next));
     const business = /\b(?:cafe|dollar|supermarket|pharmacy|restaurant|market|steakhouse|bakery)\b/i.test(clean);
     const cleanEnding = /\b(?:cafe|dollar|supermarket|pharmacy|restaurant|market|steakhouse|bakery)$/i.test(clean);
-    return business || nearAddress && merchants.includes(line) ? [{ clean, score: Number(business) * 2 + Number(nearAddress) + Number(cleanEnding) * 2 }] : [];
+    const directlyAbove = street.test(lines[index + 1] ?? '') && clean === line && !addressLines.has(index) && !/[.!?].*\s/.test(clean);
+    return business || directlyAbove || nearAddress && merchants.includes(line) ? [{ clean, score: Number(business) * 2 + Number(nearAddress) + Number(cleanEnding) * 2 + Number(directlyAbove) * 3 }] : [];
   }).sort((a,b) => b.score - a.score);
-  const logo = lines.some(line => /\bcvs\s*ph[a-z]/i.test(line)) ? 'CVS Pharmacy' : undefined;
-  const candidates = [subject, logo, storeName ? merchants[0] : undefined, ...headerNames.map(row => row.clean), ...merchants]
+  const logo = lines.some(line => /\bcvs\s*ph[a-z]|\bcvs\s+extracare\b/i.test(line)) ? 'CVS Pharmacy' : undefined;
+  const namedBrand = lines.map(line => line.match(/^\W*(Pizza Hut)\b/i)?.[1] ?? line.match(/\bshopping at ([A-Za-z][A-Za-z' -]{1,30})[.!]?$/i)?.[1]).find(Boolean);
+  const confirmed = namedBrand && (merchants.find(name => name.toLowerCase() === namedBrand.toLowerCase()) ?? (/^pizza hut$/i.test(namedBrand) ? namedBrand : undefined));
+  const candidates = [subject, logo, storeName ? merchants[0] : undefined, confirmed, ...headerNames.map(row => row.clean), ...merchants]
     .filter((name): name is string => !!name && !/\.(?:jpg|jpeg|png|webp)\b|\b(?:inbox|reply|forward|photos)\b/i.test(name));
-  return { amounts: uniqueAmounts, merchants: [...new Set(candidates)].slice(0, 4), addresses: [...new Set(addresses)], text };
+  const completeAddresses = addresses.filter(short => !addresses.some(full => full.startsWith(short + ',') || full.startsWith(short + ' ')));
+  return { amounts: uniqueAmounts, merchants: [...new Set(candidates)].slice(0, 4), addresses: [...new Set(completeAddresses)], text };
 }
 
 export function parsePageSelection(value: string, count: number): number[] {

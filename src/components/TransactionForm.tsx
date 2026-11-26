@@ -29,7 +29,6 @@ export default function TransactionForm({ transaction, onSaved }: { transaction?
   const [photoProcessing, setPhotoProcessing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
-  const [showTextOnly, setShowTextOnly] = useState(false);
   const [scrollTarget, setScrollTarget] = useState<'location' | 'category' | null>(transaction?.receiptAddress && !validLocation(transaction?.location) ? 'location' : null);
   const locationRef = useRef<HTMLDivElement>(null);
   const categoryRef = useRef<HTMLDivElement>(null);
@@ -49,7 +48,7 @@ export default function TransactionForm({ transaction, onSaved }: { transaction?
     if (result.merchant) setMerchant(result.merchant);
     if (result.address) {
       if (normalizedAddress(result.address) !== normalizedAddress(receiptAddress)) setLocation(undefined);
-      setReceiptAddress(result.address); setShowTextOnly(false);
+      setReceiptAddress(result.address);
       setScrollTarget(normalizedAddress(result.address) === normalizedAddress(receiptAddress) && validLocation(location) ? 'category' : 'location');
     } else {
       setScrollTarget(receiptAddress.trim() && !validLocation(location) ? 'location' : 'category');
@@ -60,15 +59,12 @@ export default function TransactionForm({ transaction, onSaved }: { transaction?
     }
     setError(''); return true;
   };
-  const submit = async (withoutLocation = false) => {
+  const submit = async () => {
     if (busy || savingRef.current) return;
     const amt = Number(amount);
     if (!Number.isFinite(amt) || amt <= 0) { setError(t('form.amountErr')); return; }
     if (!validDateKey(date)) { setError(t('form.dateErr')); return; }
     if (!categoryMatches(categories, categoryId, kind)) { setScrollTarget('category'); setError(t('form.categoryErr')); return; }
-    if (!validLocation(location) && receiptAddress.trim() && !withoutLocation) {
-      setShowTextOnly(true); setScrollTarget('location'); setError(t('loc.chooseBeforeSave')); return;
-    }
     savingRef.current = true; setSaving(true); setError('');
     try {
       const resolved = validLocation(location) ? location : undefined;
@@ -105,7 +101,7 @@ export default function TransactionForm({ transaction, onSaved }: { transaction?
       </div>
       <div ref={categoryRef} tabIndex={-1} aria-label={t('form.category')} className="scroll-mt-6 rounded-2xl bg-white p-4 shadow-sm outline-none"><label className="mb-2 block text-xs text-gray-400">{t('form.category')}</label><CategoryPicker kind={kind} categories={categories} value={categoryId} onChange={setCategoryId} /></div>
       <div ref={locationRef} tabIndex={-1} className="scroll-mt-6 space-y-3 rounded-2xl bg-white p-4 shadow-sm outline-none">
-        <LocationField address={receiptAddress} value={location} onTextChange={value => { setReceiptAddress(value); setLocation(undefined); setShowTextOnly(false); if (!value.trim()) setScrollTarget('category'); }} onMatch={value => { setLocation(value); setReceiptAddress(value.address); setShowTextOnly(false); setError(''); setScrollTarget('category'); }} />
+        <LocationField address={receiptAddress} value={location} onTextChange={value => { setReceiptAddress(value); setLocation(undefined); if (!value.trim()) setScrollTarget('category'); }} onMatch={value => { setLocation(value); setReceiptAddress(receiptAddress.trim() || value.address); setError(''); setScrollTarget('category'); }} />
       </div>
       <div className="rounded-2xl bg-white p-4 shadow-sm"><label className="mb-1 block text-xs text-gray-400">{t('form.rating')}</label><StarRating value={rating} onChange={setRating} /></div>
       <div className="rounded-2xl bg-white p-4 shadow-sm"><label className="block text-xs text-gray-400">{t('form.notes')}<input value={notes} onChange={e => setNotes(e.target.value)} placeholder={t('form.optional')} className="mt-1 w-full rounded-lg border border-gray-200 p-2 text-sm text-gray-800" /></label></div>
@@ -114,7 +110,6 @@ export default function TransactionForm({ transaction, onSaved }: { transaction?
     <ReceiptScanner categories={categories} disabled={photoProcessing || saving} onBusy={setAnalyzing} onApply={applyScan} />
     {attachment && <div className="flex items-center gap-2 rounded-2xl bg-blue-50 p-3 text-sm text-blue-600"><span>📎</span><span className="truncate">{attachment.name}</span><span className="ml-auto shrink-0 text-xs">{t('form.attached')}</span></div>}
     {error && <div role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-600">{error}</div>}
-    {showTextOnly && <button type="button" disabled={busy} onClick={() => void submit(true)} className="min-h-11 w-full rounded-xl border p-3 text-sm">{t('loc.saveTextOnly')}</button>}
     <button type="button" onClick={() => void submit()} disabled={busy} className="w-full rounded-2xl bg-emerald-600 py-3 text-white shadow-sm active:bg-emerald-700 disabled:opacity-50">{saving ? t('form.saving') : t('form.save')}</button>
   </div>;
 }

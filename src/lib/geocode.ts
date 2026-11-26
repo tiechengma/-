@@ -28,7 +28,9 @@ function clean(parts: (string | undefined)[]): string {
 
 /** Photon autocomplete (komoot.io, no key). */
 export async function searchPlaces(query: string, signal?: AbortSignal): Promise<PlaceSuggestion[]> {
-  const q = query.trim();
+  // Geocode the building; individual suites rarely have separate map entries.
+  const q = query.trim().replace(/\s+(?:ste|suite|unit|apt)\.?\s+#?[a-z]?\d+[a-z]?\b/gi, '')
+    .replace(/\b(\d{5})-\d{4}\b/g, '$1').replace(/\bRd\b\.?/gi, 'Road');
   if (!q) return [];
   const controller = new AbortController();
   const abort = () => controller.abort();
@@ -36,12 +38,18 @@ export async function searchPlaces(query: string, signal?: AbortSignal): Promise
   signal?.addEventListener('abort', abort, { once: true });
   const timeout = setTimeout(() => controller.abort(), 10000);
   try {
-    const res = await fetch(
-      `https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=5&lang=en`,
+    const lookup = (term: string) => fetch(
+      `https://photon.komoot.io/api/?q=${encodeURIComponent(term)}&limit=5&lang=en`,
       { headers: { Accept: 'application/json' }, signal: controller.signal },
     );
+    const res = await lookup(q);
     if (!res.ok) return [];
-    const data = (await res.json()) as { features?: PhotonFeature[] };
+    let data = (await res.json()) as { features?: PhotonFeature[] };
+    const building = q.replace(/,?\s+\d{5}$/, '');
+    if (!data.features?.length && building !== q) {
+      const retry = await lookup(building);
+      if (retry.ok) data = await retry.json();
+    }
     return (data.features ?? []).flatMap((f) => {
       const [lng, lat] = f.geometry?.coordinates ?? [];
       if (typeof lat !== 'number' || typeof lng !== 'number') return [];

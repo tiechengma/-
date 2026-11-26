@@ -18,6 +18,9 @@ export function receiptPaperBounds(rgba: Uint8ClampedArray, width: number, heigh
     start = x + 1;
   }
   if (bestEnd - bestStart < width * .3 || bestEnd - bestStart > width * .88) return;
+  // Text columns on an all-white digital receipt are not paper boundaries.
+  if (columns.slice(0, Math.ceil(width * .1)).filter(Boolean).length > width * .06 ||
+      columns.slice(-Math.ceil(width * .1)).filter(Boolean).length > width * .06) return;
   // This is an additional recognition pass; the uncropped original is retained
   // for fallback because slanted paper may extend outside these columns.
   return { x: bestStart, width: bestEnd - bestStart };

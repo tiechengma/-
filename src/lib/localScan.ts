@@ -15,7 +15,7 @@ export async function scanImageFile(file: File, signal: AbortSignal, progress: (
       const image = new Image(); image.onload = () => resolve(image); image.onerror = reject; image.src = url;
     });
     if (signal.aborted) throw cancelled();
-    const scale = Math.min(1, 2400 / Math.max(img.width, img.height), Math.sqrt(4_000_000 / (img.width * img.height)));
+    const scale = Math.min(1, 3600 / Math.max(img.width, img.height), Math.sqrt(4_000_000 / (img.width * img.height)));
     canvas.width = Math.round(img.width * scale); canvas.height = Math.round(img.height * scale);
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new Error('Canvas unavailable');
@@ -144,7 +144,19 @@ export async function scanLocally(image: string | HTMLCanvasElement | null, pdf:
       const enhanced = await worker.recognize(canvas, { rotateAuto: true });
       if (signal.aborted) throw cancelled();
       // Keep primary header/address first, allowing the second pass to supply a missing total.
-      return logoText + paperText + '\n' + headerText + '\n' + result.data.text + '\n' + enhanced.data.text;
+      const combined = logoText + paperText + '\n' + headerText + '\n' + result.data.text + '\n' + enhanced.data.text;
+      if (selectReceiptTotal(parseReceiptText(combined)) !== undefined) return combined;
+      // Re-read the lower paper area from the original pixels. Table textures
+      // and shadow enhancement can obscure the two payment columns.
+      const footer = document.createElement('canvas');
+      footer.width = Math.round(img.width * .68);
+      footer.height = Math.round(img.height * .39);
+      try {
+        footer.getContext('2d')?.drawImage(img, -Math.round(img.width * .14), -Math.round(img.height * .59));
+        const paymentRows = await worker.recognize(footer);
+        if (signal.aborted) throw cancelled();
+        return combined + '\n' + paymentRows.data.text;
+      } finally { footer.width = 0; footer.height = 0; }
     } finally { canvas.width = 0; canvas.height = 0; }
   };
   try {
