@@ -7,7 +7,7 @@ import FilterBar, { type Filters } from './FilterBar';
 import type { Transaction } from '../types';
 import { localDateKey, matchesTime, monthlyExpenses } from '../lib/timeFilters';
 
-const fmt = (n: number) => (n < 0 ? '-¥' + Math.abs(n).toFixed(2) : '¥' + n.toFixed(2));
+const fmt = (n: number) => (n < 0 ? '-$' + Math.abs(n).toFixed(2) : '$' + n.toFixed(2));
 
 type Tier = 'green' | 'yellow' | 'red';
 

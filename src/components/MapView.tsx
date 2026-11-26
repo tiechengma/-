@@ -7,8 +7,9 @@ import 'leaflet.markercluster/dist/MarkerCluster.Default.css';
 import { useApp } from '../store/AppStore';
 import { useI18n, catLabel } from '../i18n';
 import type { Category, Kind, Transaction } from '../types';
+import { validLocation } from '../lib/locationValidation';
 
-const fmt = (n: number) => '¥' + n.toFixed(2);
+const fmt = (n: number) => '$' + n.toFixed(2);
 
 const PALETTE = [
   '#ef4444', '#f97316', '#f59e0b', '#eab308', '#84cc16', '#10b981', '#14b8a6',
@@ -66,6 +67,7 @@ export default function MapView({ onEdit }: { onEdit?: (tx: Transaction) => void
   const { lang, t } = useI18n();
   const [filters, setFilters] = useState<Filters>(DEFAULT_FILTERS);
   const [showFilters, setShowFilters] = useState(false);
+  const [showUnmapped, setShowUnmapped] = useState(false);
 
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
@@ -73,9 +75,8 @@ export default function MapView({ onEdit }: { onEdit?: (tx: Transaction) => void
 
   const catMap = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories]);
 
-  const filtered = useMemo(() => {
+  const eligible = useMemo(() => {
     return transactions.filter((tx) => {
-      if (!tx.location) return false;
       if (filters.kind !== 'all' && tx.kind !== filters.kind) return false;
       if (filters.dateFrom && tx.date < filters.dateFrom) return false;
       if (filters.dateTo && tx.date > filters.dateTo) return false;
@@ -88,6 +89,12 @@ export default function MapView({ onEdit }: { onEdit?: (tx: Transaction) => void
       return true;
     });
   }, [transactions, filters]);
+  const filtered = useMemo(() => eligible.filter(tx => validLocation(tx.location)), [eligible]);
+  const unmapped = eligible.filter(tx => {
+    const address = tx.receiptAddress || tx.location?.address;
+    return !!address?.trim() && !validLocation(tx.location);
+  });
+
 
   // 初始化地图（仅一次）
   useEffect(() => {
@@ -296,7 +303,17 @@ export default function MapView({ onEdit }: { onEdit?: (tx: Transaction) => void
         )}
       </div>
 
-      {filtered.length === 0 && (
+      {unmapped.length > 0 && <div className="absolute bottom-3 left-3 right-3 z-[600] max-w-md rounded-xl bg-white p-3 shadow-lg">
+        <button type="button" onClick={() => setShowUnmapped(v => !v)} className="min-h-11 text-left text-sm font-medium">{t('map.unmapped', { count: String(unmapped.length) })} {showUnmapped ? '▴' : '▾'}</button>
+        {showUnmapped && <div className="max-h-48 space-y-3 overflow-y-auto">
+          <p className="text-xs text-gray-500">{t('map.resolvePrivacy')}</p>
+          {unmapped.map(tx => <div key={tx.id} className="border-t pt-2 text-sm">
+            <p className="font-medium">{tx.merchant || t('list.untitled')}</p><p className="break-words text-xs">{tx.receiptAddress || tx.location?.address}</p>
+            {onEdit && <button type="button" onClick={() => onEdit(tx)} className="min-h-11 text-emerald-700">{t('map.resolve')}</button>}
+          </div>)}
+        </div>}
+      </div>}
+      {filtered.length === 0 && unmapped.length === 0 && (
         <div className="pointer-events-none absolute bottom-16 left-1/2 z-[500] -translate-x-1/2 rounded-full bg-black/60 px-4 py-1.5 text-sm text-white">
           {t('map.empty')}
         </div>

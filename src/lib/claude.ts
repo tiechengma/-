@@ -45,7 +45,7 @@ const JSON_SCHEMA = {
   additionalProperties: false,
 } as const;
 
-export async function analyzeReceipt(input: Base64Input, categories: Category[]): Promise<ReceiptResult> {
+export async function analyzeReceipt(input: Base64Input, categories: Category[], signal?: AbortSignal): Promise<ReceiptResult> {
   const key = getApiKey();
   if (!key) throw new Error(translate(getLang(), 'err.noKey'));
 
@@ -93,7 +93,7 @@ export async function analyzeReceipt(input: Base64Input, categories: Category[])
         schema: JSON_SCHEMA,
       },
     },
-  }).catch((e) => {
+  }, { signal }).catch((e) => {
     if (e instanceof AuthenticationError) {
       throw new Error(translate(getLang(), 'err.invalidKey'));
     }

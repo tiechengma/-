@@ -4,20 +4,25 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
+    "predev": "node prepare-ocr.mjs",
+    "prebuild": "node prepare-ocr.mjs",
     "dev": "vite",
     "build": "tsc && vite build",
     "preview": "vite preview",
-    "test": "node --test timeFilters.test.mjs securityFixes.test.mjs"
+    "test": "node --test timeFilters.test.mjs securityFixes.test.mjs receiptParser.test.mjs locationValidation.test.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.117.1",
+    "@tesseract.js-data/eng": "1.0.0",
     "@types/leaflet": "^1.9.22",
     "@types/leaflet.markercluster": "^1.5.6",
     "dexie": "^4.0.8",
     "leaflet": "^1.9.4",
     "leaflet.markercluster": "^1.5.3",
+    "pdfjs-dist": "6.5.438",
     "react": "^18.3.1",
-    "react-dom": "^18.3.1"
+    "react-dom": "^18.3.1",
+    "tesseract.js": "7.0.0"
   },
   "devDependencies": {
     "@types/react": "^18.3.12",

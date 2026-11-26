@@ -5,7 +5,7 @@ import AttachmentViewer from './AttachmentViewer';
 import { attachmentDataUrl } from '../lib/files';
 import type { Attachment, Transaction } from '../types';
 
-const fmt = (n: number) => '¥' + n.toFixed(2);
+const fmt = (n: number) => '$' + n.toFixed(2);
 
 export default function TransactionList({
   transactions,
@@ -88,8 +88,8 @@ export default function TransactionList({
                     <span className="text-gray-500">{tx.rating.toFixed(1)}</span>
                   </div>
                 )}
-                {tx.location && (
-                  <div className="truncate text-xs text-gray-400">📍 {tx.location.address}</div>
+                {(tx.location || tx.receiptAddress) && (
+                  <div className="truncate text-xs text-gray-400">📍 {tx.receiptAddress || tx.location?.address}</div>
                 )}
                 {tx.notes && <div className="truncate text-xs text-gray-400">{tx.notes}</div>}
                 <button type="button" aria-expanded={expanded} aria-controls={photosId}

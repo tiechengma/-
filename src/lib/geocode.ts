@@ -1,10 +1,16 @@
 // 地理编码：地点自动补全（Photon）+ 逆地理编码（Nominatim）。
 // 两者均为 OpenStreetMap 生态的开源免费服务，无需 API key，坐标用 WGS-84（美国无偏移）。
 
+import { validLocation } from './locationValidation.ts';
+
 export interface PlaceSuggestion {
   lat: number;
   lng: number;
   address: string;
+  house?: string;
+  street?: string;
+  city?: string;
+  postcode?: string;
 }
 
 function clean(parts: (string | undefined)[]): string {
@@ -21,13 +27,18 @@ function clean(parts: (string | undefined)[]): string {
 }
 
 /** Photon autocomplete (komoot.io, no key). */
-export async function searchPlaces(query: string): Promise<PlaceSuggestion[]> {
+export async function searchPlaces(query: string, signal?: AbortSignal): Promise<PlaceSuggestion[]> {
   const q = query.trim();
   if (!q) return [];
+  const controller = new AbortController();
+  const abort = () => controller.abort();
+  if (signal?.aborted) return [];
+  signal?.addEventListener('abort', abort, { once: true });
+  const timeout = setTimeout(() => controller.abort(), 10000);
   try {
     const res = await fetch(
       `https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=5&lang=en`,
-      { headers: { Accept: 'application/json' } },
+      { headers: { Accept: 'application/json' }, signal: controller.signal },
     );
     if (!res.ok) return [];
     const data = (await res.json()) as { features?: PhotonFeature[] };
@@ -37,12 +48,13 @@ export async function searchPlaces(query: string): Promise<PlaceSuggestion[]> {
       const p = f.properties ?? {};
       const street = [p.housenumber, p.street].filter(Boolean).join(' ');
       const city = p.city || p.town || p.village || p.county || '';
-      const address = clean([p.name, street, city, p.state, p.country]);
-      return [{ lat, lng, address }];
+      const address = clean([p.name, street, city, p.state, p.postcode, p.country]);
+      if (!validLocation({ lat, lng, address })) return [];
+      return [{ lat, lng, address, house: p.housenumber, street: p.street, city, postcode: p.postcode }];
     });
   } catch {
     return [];
-  }
+  } finally { clearTimeout(timeout); signal?.removeEventListener('abort', abort); }
 }
 
 interface PhotonFeature {
@@ -57,6 +69,7 @@ interface PhotonFeature {
     county?: string;
     state?: string;
     country?: string;
+    postcode?: string;
   };
 }
 

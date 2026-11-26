@@ -4,6 +4,7 @@ node_modules/
 # build output
 dist/
 dist-ssr/
+public/scan-v1/
 
 # local Claude Code settings
 .claude/

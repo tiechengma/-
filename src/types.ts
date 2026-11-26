@@ -24,6 +24,7 @@ export interface Transaction {
   source: 'manual' | 'receipt';
   attachment?: Attachment;
   location?: Location;
+  receiptAddress?: string; // OCR text retained even if geocoding is unavailable
   rating?: number; // 0.5–5.0, 0.5 steps; absent = unrated
   photos?: Attachment[]; // up to 3 compressed images
 }

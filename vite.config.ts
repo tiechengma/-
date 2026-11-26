@@ -12,6 +12,14 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
+      workbox: {
+        globIgnores: ['**/scan-v1/**'],
+        runtimeCaching: [{
+          urlPattern: ({ url }) => url.origin === self.location.origin && url.pathname.includes('/scan-v1/'),
+          handler: 'CacheFirst',
+          options: { cacheName: 'receipt-scan-v1', cacheableResponse: { statuses: [200] } },
+        }],
+      },
       manifest: {
         name: '花销账单审查',
         short_name: '花销账单',
